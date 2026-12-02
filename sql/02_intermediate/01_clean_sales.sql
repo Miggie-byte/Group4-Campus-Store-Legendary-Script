@@ -1,0 +1,12 @@
+-- SESSION 1, task 2: Cleaning rules for sales                  Lead: ETL Engineer
+-- Turn stg.stg_sales into clean, typed rows. The rules for what is valid are in
+-- docs/04_source_data_dictionary.md. For each rule decide: FIX it, or REJECT the row.
+--   - trim and fix codes (letter case, spaces)
+--   - standardize dates (sold_at comes in more than one format)
+--   - remove exact duplicates
+--   - when the same receipt line comes twice with different values, keep the right one
+-- Every rejected row gets a reason. Never drop a row without a record.
+--
+-- Evidence: your list of cleaning rules, and a count of rows fixed by each rule.
+
+-- TODO
