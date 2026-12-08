@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UST Campus Store — Warehouse Analytics Dashboard</title>
+<style>
+  :root {
+    --bg: #f6f7fb;
+    --card: #ffffff;
+    --ink: #172033;
+    --muted: #5e6a82;
+    --border: #e3e7f0;
+    --gold: #d99b00;
+    --gold-dark: #a67400;
+    --navy: #1f3b73;
+    --teal: #0f766e;
+    --coral: #c2410c;
+    --slate: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  header {
+    background: linear-gradient(120deg, #172033 0%, #243b67 100%);
+    color: #fff;
+    padding: 20px 28px;
+    border-bottom: 4px solid var(--gold);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 { margin: 0; font-size: 22px; font-weight: 700; }
+  header p { margin: 4px 0 0; font-size: 13px; color: #cbd5e1; }
+  .badge {
+    background: rgba(217, 155, 0, 0.18);
+    border: 1px solid var(--gold);
+    color: #fde68a;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  main { max-width: 1280px; margin: 24px auto; padding: 0 20px 40px; }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  .kpi.primary { border-left: 4px solid var(--gold); }
+  .kpi-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  .kpi-value { font-size: 26px; font-weight: 700; margin-top: 6px; color: var(--ink); }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(540px, 1fr));
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  .card h2 { margin: 0 0 4px; font-size: 16px; }
+  .card .subtitle { margin: 0 0 14px; font-size: 12px; color: var(--muted); }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; margin-bottom: 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  svg { width: 100%; height: auto; display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .pill-old { background: #e2e8f0; color: #334155; }
+  .pill-new { background: #fef3c7; color: #92400e; }
+  footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 24px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>UST Campus Store Warehouse Dashboard</h1>
+    <p>Academic Year 2025–2026 (Aug 4, 2025 – May 19, 2026) · Governed Metric: <code>mart.v_net_sales</code></p>
+  </div>
+  <div class="badge" id="data-source-badge">Governed Net Sales · Live Mart</div>
+</header>
+
+<main>
+  <section class="kpi-grid" id="kpis"></section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>1. Net Sales by Branch &amp; Academic Term (Q1)</h2>
+      <p class="subtitle">Bookstore vs Canteen performance across 2025-1 and 2025-2 (Source: <code>mart.v_net_sales</code>)</p>
+      <div class="legend">
+        <span><i class="swatch" style="background:#1f3b73"></i>Term 2025-1</span>
+        <span><i class="swatch" style="background:#d99b00"></i>Term 2025-2</span>
+      </div>
+      <div id="chart-branch-term"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Monthly Net Sales Trend by Branch (Q4)</h2>
+      <p class="subtitle">Aug 2025 – May 2026 (peaks at semester start in Aug and Jan)</p>
+      <div class="legend">
+        <span><i class="swatch" style="background:#1f3b73"></i>BKS-MAIN</span>
+        <span><i class="swatch" style="background:#d99b00"></i>BKS-QPAV</span>
+        <span><i class="swatch" style="background:#0f766e"></i>CNT-CARP</span>
+        <span><i class="swatch" style="background:#c2410c"></i>CNT-TYK</span>
+      </div>
+      <div id="chart-monthly"></div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>3. Net Sales by Product Category &amp; Buyer Type (Q2)</h2>
+      <p class="subtitle">Stacked breakdown across Student, Staff, and Unknown Walk-in buyers</p>
+      <div class="legend">
+        <span><i class="swatch" style="background:#1f3b73"></i>STUDENT</span>
+        <span><i class="swatch" style="background:#0f766e"></i>STAFF</span>
+        <span><i class="swatch" style="background:#94a3b8"></i>UNKNOWN</span>
+      </div>
+      <div id="chart-category"></div>
+    </div>
+
+    <div class="card">
+      <h2>4. Exam Week Lift &amp; Student Spend by College (Q5)</h2>
+      <p class="subtitle">Canteen average daily net sales (Exam vs Regular) and spend per active student buyer</p>
+      <div id="chart-q5"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>5. May 15, 2026 Price Change Impact — SCD Type 2 History (Q6)</h2>
+    <p class="subtitle">Historical sales retain pre-change prices while post-May-15 sales link to new price versions</p>
+    <div id="table-scd2"></div>
+  </section>
+
+  <footer>
+    UST Campus Store Data Warehouse (CSELEC1C) · Every sales figure read from <code>mart.v_net_sales</code> (Net Sales = SALE line_amount − REFUND line_amount)
+  </footer>
+</main>
+
+<script>
+const php = v => "₱" + Number(v).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const phpShort = v => v >= 1000 ? "₱" + (v / 1000).toFixed(0) + "k" : "₱" + v.toFixed(0);
+
+async function loadData() {
+  try {
+    const r = await fetch("/api/dashboard");
+    if (r.ok) return { data: await r.json(), mode: "Live PostgreSQL (mart.v_net_sales)" };
+  } catch (_) {}
+  const r2 = await fetch("data.json");
+  return { data: await r2.json(), mode: "Snapshot JSON (mart.v_net_sales)" };
+}
+
+function renderKPIs(kpi) {
+  const items = [
+    { label: "Total Net Sales (Governed)", val: php(kpi.net_sales), sub: "SALE − REFUND (voids & rejects excluded)", primary: true },
+    { label: "Gross Sales (SALE lines)", val: php(kpi.gross_sales), sub: `${Number(kpi.total_receipts).toLocaleString()} receipts` },
+    { label: "Refunds Deducted", val: php(kpi.refund_amount), sub: "REFUND lines subtracted" },
+    { label: "Total Discounts Given", val: php(kpi.total_discounts), sub: `${Number(kpi.total_fact_lines).toLocaleString()} fact lines` }
+  ];
+  document.getElementById("kpis").innerHTML = items.map(i => `
+    <div class="kpi ${i.primary ? "primary" : ""}">
+      <div class="kpi-label">${i.label}</div>
+      <div class="kpi-value">${i.val}</div>
+      <div class="kpi-sub">${i.sub}</div>
+    </div>`).join("");
+}
+
+function renderBranchTerm(rows) {
+  const branches = ["BKS-MAIN", "BKS-QPAV", "CNT-CARP", "CNT-TYK"];
+  const map = {};
+  rows.forEach(r => { map[`${r.branch_code}|${r.term_code}`] = Number(r.net_sales); });
+  const maxVal = Math.max(...rows.map(r => Number(r.net_sales))) * 1.12;
+  const W = 540, H = 250, padL = 62, padB = 34, padT = 16, padR = 16;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const groupW = plotW / branches.length;
+  let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (plotH * i / 4);
+    const val = maxVal * (1 - i / 4);
+    svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e3e7f0" stroke-dasharray="3 3"/>`;
+    svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#5e6a82">${phpShort(val)}</text>`;
+  }
+  branches.forEach((b, idx) => {
+    const cx = padL + idx * groupW + groupW / 2;
+    const v1 = map[`${b}|2025-1`] || 0;
+    const v2 = map[`${b}|2025-2`] || 0;
+    const h1 = (v1 / maxVal) * plotH;
+    const h2 = (v2 / maxVal) * plotH;
+    const bw = 34;
+    svg += `<rect x="${cx - bw - 3}" y="${padT + plotH - h1}" width="${bw}" height="${h1}" rx="4" fill="#1f3b73"/>`;
+    svg += `<text x="${cx - bw/2 - 3}" y="${padT + plotH - h1 - 5}" text-anchor="middle" font-size="10" fill="#1f3b73">${phpShort(v1)}</text>`;
+    svg += `<rect x="${cx + 3}" y="${padT + plotH - h2}" width="${bw}" height="${h2}" rx="4" fill="#d99b00"/>`;
+    svg += `<text x="${cx + bw/2 + 3}" y="${padT + plotH - h2 - 5}" text-anchor="middle" font-size="10" fill="#92400e">${phpShort(v2)}</text>`;
+    svg += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="11" font-weight="600" fill="#172033">${b}</text>`;
+  });
+  svg += `</svg>`;
+  document.getElementById("chart-branch-term").innerHTML = svg;
+}
+
+function renderMonthlyTrend(rows) {
+  const months = [...new Set(rows.map(r => r.year_month))].sort();
+  const colors = { "BKS-MAIN": "#1f3b73", "BKS-QPAV": "#d99b00", "CNT-CARP": "#0f766e", "CNT-TYK": "#c2410c" };
+  const maxVal = Math.max(...rows.map(r => Number(r.net_sales))) * 1.1;
+  const W = 540, H = 250, padL = 62, padB = 34, padT = 16, padR = 16;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (plotH * i / 4);
+    const val = maxVal * (1 - i / 4);
+    svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e3e7f0" stroke-dasharray="3 3"/>`;
+    svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#5e6a82">${phpShort(val)}</text>`;
+  }
+  months.forEach((m, i) => {
+    const x = padL + (plotW * i / Math.max(months.length - 1, 1));
+    svg += `<text x="${x}" y="${H - 12}" text-anchor="middle" font-size="10" fill="#5e6a82">${m.slice(2)}</text>`;
+  });
+  Object.entries(colors).forEach(([branch, col]) => {
+    const pts = months.map((m, i) => {
+      const rec = rows.find(r => r.branch_code === branch && r.year_month === m);
+      const v = rec ? Number(rec.net_sales) : 0;
+      const x = padL + (plotW * i / Math.max(months.length - 1, 1));
+      const y = padT + plotH - (v / maxVal) * plotH;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    });
+    svg += `<polyline fill="none" stroke="${col}" stroke-width="2.5" points="${pts.join(" ")}"/>`;
+    pts.forEach(p => {
+      const [x, y] = p.split(",");
+      svg += `<circle cx="${x}" cy="${y}" r="3.2" fill="${col}"/>`;
+    });
+  });
+  svg += `</svg>`;
+  document.getElementById("chart-monthly").innerHTML = svg;
+}
+
+function renderCategoryCustomer(rows) {
+  const cats = [...new Set(rows.map(r => r.category))];
+  const types = ["STUDENT", "STAFF", "UNKNOWN"];
+  const colors = { STUDENT: "#1f3b73", STAFF: "#0f766e", UNKNOWN: "#94a3b8" };
+  const maxCat = Math.max(...cats.map(cat => rows.filter(r => r.category === cat).reduce((a, b) => a + Number(b.net_sales), 0))) * 1.15;
+  const W = 540, H = 260, padL = 115, padR = 72, padT = 8, padB = 18;
+  const plotW = W - padL - padR, rowH = (H - padT - padB) / cats.length;
+  let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+  cats.forEach((cat, idx) => {
+    const y = padT + idx * rowH + 4;
+    const bh = rowH - 10;
+    let x = padL;
+    let total = 0;
+    types.forEach(tp => {
+      const rec = rows.find(r => r.category === cat && r.customer_type === tp);
+      const val = rec ? Number(rec.net_sales) : 0;
+      total += val;
+      const w = (val / maxCat) * plotW;
+      svg += `<rect x="${x}" y="${y}" width="${w}" height="${bh}" fill="${colors[tp]}"/>`;
+      x += w;
+    });
+    svg += `<text x="${padL - 8}" y="${y + bh/2 + 4}" text-anchor="end" font-size="11" font-weight="600" fill="#172033">${cat}</text>`;
+    svg += `<text x="${x + 6}" y="${y + bh/2 + 4}" font-size="11" fill="#5e6a82">${phpShort(total)}</text>`;
+  });
+  svg += `</svg>`;
+  document.getElementById("chart-category").innerHTML = svg;
+}
+
+function renderQ5(examLift, collegeSpend) {
+  const examHtml = examLift.map(e => `
+    <div style="flex:1; background:#f8fafc; border:1px solid #e3e7f0; border-radius:8px; padding:10px 12px;">
+      <div style="font-size:11px; color:#5e6a82; text-transform:uppercase;">${e.label} (${e.days} days)</div>
+      <div style="font-size:20px; font-weight:700; color:${e.is_exam_week ? '#c2410c' : '#1f3b73'}; margin-top:2px;">${php(e.avg_daily_net_sales)} / day</div>
+    </div>`).join("");
+  const maxSpend = Math.max(...collegeSpend.map(c => Number(c.avg_spend_per_buyer)));
+  const bars = collegeSpend.map(c => {
+    const pct = (Number(c.avg_spend_per_buyer) / maxSpend * 100).toFixed(1);
+    return `
+      <div style="margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:2px;">
+          <span><strong>${c.college_code}</strong> · ${c.college_name} (${c.buyers} buyers)</span>
+          <span style="font-weight:600;">${php(c.avg_spend_per_buyer)}</span>
+        </div>
+        <div style="background:#e2e8f0; border-radius:4px; height:9px; overflow:hidden;">
+          <div style="width:${pct}%; height:100%; background:#1f3b73;"></div>
+        </div>
+      </div>`;
+  }).join("");
+  document.getElementById("chart-q5").innerHTML = `
+    <div style="display:flex; gap:12px; margin-bottom:14px;">${examHtml}</div>
+    <div style="font-size:12px; font-weight:600; color:#5e6a82; margin-bottom:8px;">Average Spend per Active Student Buyer by College</div>
+    ${bars}`;
+}
+
+function renderSCD2(rows) {
+  document.getElementById("table-scd2").innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Price Period</th>
+          <th class="num">Unit Price</th>
+          <th class="num">Net Units</th>
+          <th class="num">Net Sales</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map(r => `
+          <tr>
+            <td><strong>${r.product_code}</strong> — ${r.product_name}</td>
+            <td><span class="pill ${r.period === 'New Price' ? 'pill-new' : 'pill-old'}">${r.period}</span></td>
+            <td class="num">${php(r.unit_price)}</td>
+            <td class="num">${Number(r.units).toLocaleString()}</td>
+            <td class="num"><strong>${php(r.net_sales)}</strong></td>
+          </tr>`).join("")}
+      </tbody>
+    </table>`;
+}
+
+loadData().then(({ data, mode }) => {
+  document.getElementById("data-source-badge").textContent = mode;
+  renderKPIs(data.kpi);
+  renderBranchTerm(data.branch_term);
+  renderMonthlyTrend(data.monthly_trend);
+  renderCategoryCustomer(data.category_customer);
+  renderQ5(data.exam_lift, data.college_spend);
+  renderSCD2(data.scd2_price_change);
+});
+</script>
+</body>
+</html>

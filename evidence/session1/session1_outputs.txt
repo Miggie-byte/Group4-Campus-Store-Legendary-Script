@@ -1,0 +1,412 @@
+﻿=== 1.1 STAGING ===
+BEGIN
+DROP TABLE
+SELECT 4
+DROP TABLE
+SELECT 41
+DROP TABLE
+SELECT 76
+DROP TABLE
+SELECT 3
+CREATE TABLE
+TRUNCATE TABLE
+DO
+DROP TABLE
+SELECT 73
+DROP TABLE
+SELECT 33
+DROP TABLE
+SELECT 106
+INSERT 0 1
+INSERT 0 1
+COMMIT
+        tbl         | src_rows | stg_rows | counts_match 
+--------------------+----------+----------+--------------
+ academic_calendar  |        3 |        3 | t
+ branches           |        4 |        4 | t
+ customers          |       76 |       76 | t
+ enroll_courses     |       33 |       33 | t
+ enroll_enrollments |      106 |      106 | t
+ enroll_students    |       73 |       73 | t
+ products           |       41 |       41 | t
+ sales              |     8815 |     8815 | t
+(8 rows)
+
+ source_name |    watermark_ts     | last_lsn 
+-------------+---------------------+----------
+ src.sales   | 2026-04-30 16:58:03 |         
+(1 row)
+
+=== 1.2 CLEANING RULES ===
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TABLE
+CREATE TABLE
+CREATE PROCEDURE
+TRUNCATE TABLE
+DO
+CALL
+ entity |            rule_name             | action_type | rows_touched |                                 description                                 
+--------+----------------------------------+-------------+--------------+-----------------------------------------------------------------------------
+ sales  | conflicting_duplicate_superseded | DEDUPLICATE |            3 | Conflicting duplicate (receipt_no, line_no) superseded by newest updated_at
+ sales  | exact_duplicate_removed          | DEDUPLICATE |           12 | Identical duplicate rows removed (kept 1 copy)
+ sales  | empty_discount_to_zero           | FIX         |          162 | Converted blank discount to 0.00
+ sales  | standardize_sold_at              | FIX         |          221 | Parsed MM/DD/YYYY and DD-Mon-YYYY timestamps to standard timestamp
+ sales  | strip_currency_and_commas        | FIX         |           78 | Removed PHP/currency prefix and thousands commas from amounts
+ sales  | trim_upper_branch_code           | FIX         |           95 | Trimmed whitespace and uppercased branch_code
+ sales  | trim_upper_customer_id           | FIX         |            0 | Trimmed/uppercased customer_id; empty converted to NULL
+ sales  | trim_upper_product_code          | FIX         |          142 | Trimmed whitespace and uppercased product_code
+ sales  | trim_upper_txn_type              | FIX         |           94 | Standardized txn_type to uppercase SALE/REFUND
+ sales  | rejected_invalid_sales           | REJECT      |           20 | Rows failing validity/referential/arithmetic rules sent to rej.rej_sales
+(10 rows)
+
+    reject_reason    | rejected_rows 
+---------------------+---------------
+ INVALID_QUANTITY    |             5
+ UNKNOWN_PRODUCT     |             5
+ LINE_TOTAL_MISMATCH |             4
+ INVALID_SOLD_AT     |             3
+ UNKNOWN_BRANCH      |             2
+ INVALID_TXN_TYPE    |             1
+(6 rows)
+
+CREATE FUNCTION
+BEGIN
+DROP TABLE
+SELECT 4
+ALTER TABLE
+DROP TABLE
+SELECT 40
+ALTER TABLE
+DROP TABLE
+SELECT 75
+ALTER TABLE
+DROP TABLE
+SELECT 3
+ALTER TABLE
+DELETE 0
+INSERT 0 6
+COMMIT
+  entity   |          rule_name           | action_type | rows_touched |                             description                              
+-----------+------------------------------+-------------+--------------+----------------------------------------------------------------------
+ customers | deduplicate_customers        | DEDUPLICATE |            1 | Deduplicated customer rows by normalized customer_id (e.g., C0021)
+ customers | trim_upper_customer_fields   | FIX         |           28 | Trimmed and uppercased customer_type and id_number
+ products  | deduplicate_products         | DEDUPLICATE |            1 | Deduplicated product rows by normalized product_code (e.g., cn-0007)
+ products  | empty_category_uncategorized | FIX         |            2 | Replaced empty product category with Uncategorized
+ products  | strip_currency_product_price | FIX         |            2 | Stripped PHP prefix and commas from product unit_price
+ products  | trim_upper_product_code      | FIX         |            2 | Trimmed whitespace and uppercased product_code
+(6 rows)
+
+=== 1.3 & 1.6 DIMENSIONS & SHARED TABLES ===
+BEGIN
+INSERT 0 1
+INSERT 0 3
+INSERT 0 365
+INSERT 0 4
+UPDATE 0
+UPDATE 0
+INSERT 0 40
+INSERT 0 1
+INSERT 0 75
+ setval 
+--------
+     75
+(1 row)
+
+COMMIT
+  dimension_table  | row_count 
+-------------------+-----------
+ mart.dim_branch   |         4
+ mart.dim_customer |        76
+ mart.dim_product  |        40
+ shared.dim_date   |       365
+ shared.dim_term   |         4
+(5 rows)
+
+ term_key | term_code | academic_year |    term_name    | start_date |  end_date  
+----------+-----------+---------------+-----------------+------------+------------
+       -1 | NO-TERM   | N/A           | Outside Term    |            | 
+    20251 | 2025-1    | 2025-2026     | First Semester  | 2025-08-04 | 2025-12-13
+    20252 | 2025-2    | 2025-2026     | Second Semester | 2026-01-12 | 2026-05-23
+    20253 | 2025-3    | 2025-2026     | Special Term    | 2026-06-01 | 2026-07-11
+(4 rows)
+
+ customer_key | customer_id | customer_type | student_id | staff_no 
+--------------+-------------+---------------+------------+----------
+           -1 | UNKNOWN     | UNKNOWN       |            | 
+(1 row)
+
+ branch_key | branch_code |                    branch_name                    | branch_type |          building          
+------------+-------------+---------------------------------------------------+-------------+----------------------------
+          1 | BKS-MAIN    | Campus Bookstore, Main Building                   | BOOKSTORE   | Main Building
+          2 | BKS-QPAV    | Campus Bookstore Annex, Quadricentennial Pavilion | BOOKSTORE   | Quadricentennial Pavilion
+          3 | CNT-CARP    | Campus Canteen, Multi-Deck Carpark                | CANTEEN     | Multi-Deck Carpark
+          4 | CNT-TYK     | Campus Canteen, Tan Yan Kee Student Center        | CANTEEN     | Tan Yan Kee Student Center
+(4 rows)
+
+ product_key | product_code |      product_name      |    category     | unit_price |     valid_from      |      valid_to       | is_current 
+-------------+--------------+------------------------+-----------------+------------+---------------------+---------------------+------------
+           1 | BK-0009      | Ballpen, Black         | School Supplies |      15.00 | 1900-01-01 00:00:00 | 9999-12-31 00:00:00 | t
+           2 | BK-0003      | PE Shirt               | Uniform         |     350.00 | 1900-01-01 00:00:00 | 9999-12-31 00:00:00 | t
+           3 | BK-0008      | Yellow Pad             | School Supplies |      45.00 | 1900-01-01 00:00:00 | 9999-12-31 00:00:00 | t
+           4 | CN-0005      | Spaghetti              | Meals           |      65.00 | 1900-01-01 00:00:00 | 9999-12-31 00:00:00 | t
+           5 | CN-0003      | Rice Meal, Fish Fillet | Meals           |      85.00 | 1900-01-01 00:00:00 | 9999-12-31 00:00:00 | t
+(5 rows)
+
+ date_key | full_date  | day_name | day_of_week | week_of_year | month_no | month_name | year_month | quarter_no | year_no | is_weekend | is_exam_week | term_key 
+----------+------------+----------+-------------+--------------+----------+------------+------------+------------+---------+------------+--------------+----------
+ 20250801 | 2025-08-01 | Friday   |           5 |           31 |        8 | August     | 2025-08    |          3 |    2025 | f          | f            |       -1
+ 20250802 | 2025-08-02 | Saturday |           6 |           31 |        8 | August     | 2025-08    |          3 |    2025 | t          | f            |       -1
+ 20250803 | 2025-08-03 | Sunday   |           7 |           31 |        8 | August     | 2025-08    |          3 |    2025 | t          | f            |       -1
+ 20250804 | 2025-08-04 | Monday   |           1 |           32 |        8 | August     | 2025-08    |          3 |    2025 | f          | f            |    20251
+ 20250805 | 2025-08-05 | Tuesday  |           2 |           32 |        8 | August     | 2025-08    |          3 |    2025 | f          | f            |    20251
+(5 rows)
+
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+BEGIN
+DELETE 0
+DROP TABLE
+CREATE TABLE
+INSERT 0 5
+DROP TABLE
+SELECT 24
+DROP TABLE
+CREATE TABLE
+INSERT 0 70
+DROP TABLE
+CREATE TABLE
+INSERT 0 12
+DROP TABLE
+CREATE TABLE
+INSERT 0 30
+DROP TABLE
+CREATE TABLE
+INSERT 0 88
+COMMIT
+ mapped_college_code |             raw_college             
+---------------------+-------------------------------------
+ CAL                 | CAL
+ CAL                 | Coll. of Arts & Letters
+ CAL                 | College of Arts & Letters
+ CAL                 | College of Arts and Letters
+ CAL                 | COLLEGE OF ARTS AND LETTERS
+ CBA                 |  College of Business Administration
+ CBA                 | CBA
+ CBA                 | College of Business Admin.
+ CBA                 | college of business administration
+ CBA                 | College of Business Administration
+ CCS                 | CCS
+ CCS                 | Coll. of Computer Studies
+ CCS                 | college of computer studies
+ CCS                 | College of Computer Studies
+ CCS                 | COLLEGE OF COMPUTER STUDIES
+ CoE                 | CoE
+ CoE                 | Coll. of Engineering
+ CoE                 | College of Engineering
+ CoE                 | COLLEGE OF ENGINEERING
+ CoE                 | College of Engineering 
+ CoS                 | Coll. of Science
+ CoS                 | college of science
+ CoS                 | College of Science
+ CoS                 | COLLEGE OF SCIENCE
+(24 rows)
+
+       tbl       | count 
+-----------------+-------
+ int_colleges    |     5
+ int_programs    |    12
+ int_students    |    70
+ int_courses     |    30
+ int_enrollments |    88
+ rej_enrollment  |    16
+(6 rows)
+
+BEGIN
+INSERT 0 5
+INSERT 0 12
+INSERT 0 70
+COMMIT
+    shared_table    | row_count 
+--------------------+-----------
+ shared.dim_college |         5
+ shared.dim_program |        12
+ shared.dim_student |        70
+ shared.dim_term    |         4
+(4 rows)
+
+ college_key | college_code |            college_name            
+-------------+--------------+------------------------------------
+           4 | CAL          | College of Arts and Letters
+           3 | CBA          | College of Business Administration
+           1 | CCS          | College of Computer Studies
+           2 | CoE          | College of Engineering
+           5 | CoS          | College of Science
+(5 rows)
+
+ total_student_customers | matched_in_dim_student | unmatched_student_buyers 
+-------------------------+------------------------+--------------------------
+                      57 |                     55 |                        2
+(1 row)
+
+ customer_id | student_id |     full_name      | program_code | college_code | year_level 
+-------------+------------+--------------------+--------------+--------------+------------
+ C0056       | S2023118   |                    |              |              |           
+ C0057       | S2022045   |                    |              |              |           
+ C0001       | S2024064   | Camille Marquez    | ABELS        | CAL          |          3
+ C0002       | S2024025   | Daniel Ocampo      | BSA          | CBA          |          4
+ C0003       | S2024007   | Juan Reyes         | BSIS         | CCS          |          2
+ C0004       | S2024036   | Francis Villanueva | BSCS         | CCS          |          3
+ C0005       | S2024033   | Gabriel Villanueva | BSME         | CoE          |          2
+ C0006       | S2024070   | Samantha Flores    | BSA          | CBA          |          1
+ C0007       | S2024004   | Camille Aguilar    | ABELS        | CAL          |          2
+ C0008       | S2024024   | Isabel Lim         | BSME         | CoE          |          3
+(10 rows)
+
+=== 1.4 & 1.10 FACT LOAD & EXPLAIN ===
+CREATE FUNCTION
+ inserted_or_updated 
+---------------------
+                8780
+(1 row)
+
+ fct_sales_rows 
+----------------
+           8780
+(1 row)
+
+ missing_date_key | missing_term_key | missing_branch_key | wrong_or_missing_product_key | missing_customer_key 
+------------------+------------------+--------------------+------------------------------+----------------------
+                0 |                0 |                  0 |                            0 |                    0
+(1 row)
+
+                                                                 QUERY PLAN                                                                  
+---------------------------------------------------------------------------------------------------------------------------------------------
+ Hash Left Join  (cost=86.57..703.32 rows=1069 width=188) (actual time=0.282..18.163 rows=8780.00 loops=1)
+   Hash Cond: (s.customer_id = c.customer_id)
+   Buffers: shared hit=182
+   ->  Hash Join  (cost=65.10..679.02 rows=1069 width=216) (actual time=0.242..14.469 rows=8780.00 loops=1)
+         Hash Cond: (s.branch_code = b.branch_code)
+         Buffers: shared hit=181
+         ->  Hash Join  (cost=43.62..654.71 rows=1069 width=244) (actual time=0.207..10.834 rows=8780.00 loops=1)
+               Hash Cond: ((s.sold_at)::date = d.full_date)
+               Buffers: shared hit=180
+               ->  Hash Join  (cost=21.25..629.38 rows=1069 width=236) (actual time=0.048..6.617 rows=8780.00 loops=1)
+                     Hash Cond: (s.product_code = p.product_code)
+                     Join Filter: ((s.sold_at >= p.valid_from) AND (s.sold_at < p.valid_to))
+                     Buffers: shared hit=176
+                     ->  Seq Scan on int_sales s  (cost=0.00..213.50 rows=3850 width=264) (actual time=0.011..1.033 rows=8780.00 loops=1)
+                           Buffers: shared hit=175
+                     ->  Hash  (cost=15.00..15.00 rows=500 width=52) (actual time=0.028..0.029 rows=40.00 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                           Buffers: shared hit=1
+                           ->  Seq Scan on dim_product p  (cost=0.00..15.00 rows=500 width=52) (actual time=0.009..0.017 rows=40.00 loops=1)
+                                 Buffers: shared hit=1
+               ->  Hash  (cost=15.50..15.50 rows=550 width=12) (actual time=0.153..0.164 rows=365.00 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 24kB
+                     Buffers: shared hit=4
+                     ->  Seq Scan on dim_date d  (cost=0.00..15.50 rows=550 width=12) (actual time=0.013..0.090 rows=365.00 loops=1)
+                           Buffers: shared hit=4
+         ->  Hash  (cost=15.10..15.10 rows=510 width=36) (actual time=0.030..0.030 rows=4.00 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 9kB
+               Buffers: shared hit=1
+               ->  Seq Scan on dim_branch b  (cost=0.00..15.10 rows=510 width=36) (actual time=0.019..0.021 rows=4.00 loops=1)
+                     Buffers: shared hit=1
+   ->  Hash  (cost=15.10..15.10 rows=510 width=36) (actual time=0.033..0.034 rows=76.00 loops=1)
+         Buckets: 1024  Batches: 1  Memory Usage: 12kB
+         Buffers: shared hit=1
+         ->  Seq Scan on dim_customer c  (cost=0.00..15.10 rows=510 width=36) (actual time=0.010..0.019 rows=76.00 loops=1)
+               Buffers: shared hit=1
+ Planning Time: 0.685 ms
+ Execution Time: 18.761 ms
+(37 rows)
+
+=== 1.5 AUDIT TOTALS ===
+ 1_src_sales_rows | 2_exact_dups_removed | 3_conflict_dups_superseded | 4_rejected_rows | 5_changelog_inserts | 6_changelog_deletes | 7_backfill_new_rows | 8_mart_fct_sales_rows | 9_int_vs_mart_row_diff | 10_src_raw_gross_pesos | 11_pesos_exact_dups | 12_pesos_conflict_superseded | 13_pesos_rejected | 14_mart_gross_line_amount | 15_mart_refund_amount | 16_mart_net_sales_pesos | 17_int_vs_mart_peso_diff 
+------------------+----------------------+----------------------------+-----------------+---------------------+---------------------+---------------------+-----------------------+------------------------+------------------------+---------------------+------------------------------+-------------------+---------------------------+-----------------------+-------------------------+--------------------------
+             8815 |                   12 |                          3 |              20 |                   0 |                   0 |                   0 |                  8780 |                      0 |             1505780.60 |             1825.80 |                       965.00 |           6330.00 |                1496659.80 |              14789.30 |              1467081.20 |                     0.00
+(1 row)
+
+                          bucket                          | row_count | gross_pesos 
+----------------------------------------------------------+-----------+-------------
+ src.sales (raw extract)                                  |      8815 |  1505780.60
+   (-) exact duplicates removed                           |       -12 |    -1825.80
+   (-) conflicting duplicates superseded                  |        -3 |     -965.00
+   (-) rejected bad rows (rej.rej_sales)                  |       -20 |    -6330.00
+   (-) deleted via change log (tombstoned from src.sales) |         0 |           0
+   (+) net new rows inserted via change log               |         0 |           0
+   (+) change-log update delta on src.sales rows          |         0 |           0
+   (+) new rows from 2026-03-17 backfill                  |         0 |           0
+ = Expected mart.fct_sales total                          |      8780 |  1496659.80
+ Actual mart.fct_sales total                              |      8780 |  1496659.80
+ Unexplained difference (Expected - Actual)               |         0 |        0.00
+(11 rows)
+
+=== 1.9 FRESHNESS ALERT ===
+psql : psql:sql/04_tests/03_freshness_alert.sql:72: WARNING:  FRESHNESS ALERT: Branch BKS-QPAV (Campus Bookstore 
+Annex, Quadricentennial Pavilion) is STALE as of 2026-05-01 — newest sale 2026-04-24 (7 days old, threshold > 2 days)!
+At line:3 char:12
++     $res = psql -U postgres -d campus_store -f $f 2>&1
++            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (psql:sql/04_tes...hold > 2 days)!:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+DO
+ branch_code |                    branch_name                    | newest_sale_date | load_date  | days_old | freshness_status 
+-------------+---------------------------------------------------+------------------+------------+----------+------------------
+ BKS-MAIN    | Campus Bookstore, Main Building                   | 2026-04-30       | 2026-05-01 |        1 | OK
+ BKS-QPAV    | Campus Bookstore Annex, Quadricentennial Pavilion | 2026-04-24       | 2026-05-01 |        7 | STALE
+ CNT-CARP    | Campus Canteen, Multi-Deck Carpark                | 2026-04-30       | 2026-05-01 |        1 | OK
+ CNT-TYK     | Campus Canteen, Tan Yan Kee Student Center        | 2026-04-30       | 2026-05-01 |        1 | OK
+(4 rows)
+
+ alert_id | load_date  | branch_code |  alert_type  | severity |                                                                           message                                                                            | resolved 
+----------+------------+-------------+--------------+----------+--------------------------------------------------------------------------------------------------------------------------------------------------------------+----------
+        1 | 2026-05-01 | BKS-QPAV    | STALE_BRANCH | WARNING  | Branch BKS-QPAV (Campus Bookstore Annex, Quadricentennial Pavilion) is STALE as of 2026-05-01: newest sale is 2026-04-24 (7 days behind, threshold > 2 days) | f
+(1 row)
+
+=== 1.7 & 1.8 DATA QUALITY TESTS & REJECTS ===
+BEGIN
+TRUNCATE TABLE
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+COMMIT
+ test_id | test_category |                   test_name                    | rows_failed | status |                                                         details                                                          
+---------+---------------+------------------------------------------------+-------------+--------+--------------------------------------------------------------------------------------------------------------------------
+       1 | completeness  | fct_sales_required_fields_not_null             |           0 | PASS   | Checks receipt_no, line_no, date_key, branch_key, product_key, customer_key, txn_type, sold_at, line_amount are non-null
+       2 | completeness  | special_unknown_dimension_rows_exist           |           0 | PASS   | Verifies term_key = -1 and customer_key = -1 exist
+       3 | validity      | fct_sales_amounts_and_codes_valid              |           0 | PASS   | Checks quantity > 0, unit_price > 0, discount_amount >= 0, line_amount > 0, valid txn_type & payment_method
+       4 | validity      | shared_standards_colleges_and_students         |           0 | PASS   | Verifies exactly 5 standard colleges and S+7 digits student_id format
+       5 | uniqueness    | fct_sales_grain_and_dim_product_current_unique |           0 | PASS   | Checks no duplicate (receipt_no, line_no) in fct_sales and at most 1 is_current row per product_code
+       6 | consistency   | fct_sales_line_amount_arithmetic               |           0 | PASS   | Checks round(quantity * unit_price - discount_amount, 2) = line_amount
+       7 | consistency   | fct_sales_referential_and_scd2_integrity       |           0 | PASS   | Checks every fact row joins to valid dim_date, dim_term, dim_branch, dim_customer, and time-valid dim_product
+       8 | freshness     | branch_feed_freshness_check                    |           1 | FAIL   | Checks audit.alerts for unresolved STALE_BRANCH alerts (run 03_freshness_alert.sql to evaluate against load_date)
+(8 rows)
+
+    reject_reason    | rejected_rows 
+---------------------+---------------
+ INVALID_QUANTITY    |             5
+ UNKNOWN_PRODUCT     |             5
+ LINE_TOTAL_MISMATCH |             4
+ INVALID_SOLD_AT     |             3
+ UNKNOWN_BRANCH      |             2
+ INVALID_TXN_TYPE    |             1
+(6 rows)
+
+ reject_id |   batch_tag    |  reject_reason   |       receipt_no       | line_no |       sold_at       | branch_code | product_code | quantity | line_total 
+-----------+----------------+------------------+------------------------+---------+---------------------+-------------+--------------+----------+------------
+         1 | src_sales_full | INVALID_QUANTITY | BKS-MAIN-20250804-0007 | 3       | 2025-08-04 16:42:48 | BKS-MAIN    | BK-0009      |          | 30.00
+         2 | src_sales_full | UNKNOWN_PRODUCT  | BKS-MAIN-20260113-0004 | 3       | 2026-01-13 10:33:14 | BKS-MAIN    |              | 1        | 1150.00
+         3 | src_sales_full | INVALID_SOLD_AT  | BKS-QPAV-20250804-0005 | 2       | N/A                 | BKS-QPAV    | BK-0007      | 1        | 55.00
+(3 rows)
+

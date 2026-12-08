@@ -1,0 +1,566 @@
+﻿=== 2.1 WATERMARK LOAD ===
+SELECT 5
+CREATE TABLE
+DO
+  watermark_before   |   watermark_after   | rows_picked_up | rows_inserted | rows_updated | rows_rejected | dups_removed 
+---------------------+---------------------+----------------+---------------+--------------+---------------+--------------
+ 2026-04-30 16:58:03 | 2026-05-07 17:55:31 |            195 |           188 |            5 |             1 |            1
+(1 row)
+
+ state  |       receipt_no       | line_no | quantity | discount_amount | line_amount |  source_updated_at  
+--------+------------------------+---------+----------+-----------------+-------------+---------------------
+ BEFORE | BKS-QPAV-20260418-0006 |       1 |        2 |            0.00 |       24.00 | 2026-04-18 14:34:25
+ AFTER  | BKS-QPAV-20260418-0006 |       1 |        3 |            0.00 |       36.00 | 2026-05-04 09:13:05
+ BEFORE | CNT-CARP-20260406-0006 |       2 |        1 |            0.00 |       38.00 | 2026-04-06 10:18:09
+ AFTER  | CNT-CARP-20260406-0006 |       2 |        2 |            0.00 |       76.00 | 2026-05-05 09:11:05
+ BEFORE | CNT-CARP-20260420-0007 |       1 |        2 |            0.00 |       40.00 | 2026-04-20 11:41:37
+ AFTER  | CNT-CARP-20260420-0007 |       1 |        3 |            0.00 |       60.00 | 2026-05-06 09:12:05
+ BEFORE | CNT-TYK-20260411-0002  |       2 |        2 |            0.00 |      110.00 | 2026-04-11 15:27:31
+ AFTER  | CNT-TYK-20260411-0002  |       2 |        3 |            0.00 |      165.00 | 2026-05-05 09:14:05
+ BEFORE | CNT-TYK-20260427-0006  |       1 |        1 |            0.00 |       85.00 | 2026-04-27 07:54:35
+ AFTER  | CNT-TYK-20260427-0006  |       1 |        2 |            0.00 |      170.00 | 2026-05-04 09:10:05
+(10 rows)
+
+ 1_src_sales_rows | 2_exact_dups_removed | 3_conflict_dups_superseded | 4_rejected_rows | 5_changelog_inserts | 6_changelog_deletes | 7_backfill_new_rows | 8_mart_fct_sales_rows | 9_int_vs_mart_row_diff | 10_src_raw_gross_pesos | 11_pesos_exact_dups | 12_pesos_conflict_superseded | 13_pesos_rejected | 14_mart_gross_line_amount | 15_mart_refund_amount | 16_mart_net_sales_pesos | 17_int_vs_mart_peso_diff 
+------------------+----------------------+----------------------------+-----------------+---------------------+---------------------+---------------------+-----------------------+------------------------+------------------------+---------------------+------------------------------+-------------------+---------------------------+-----------------------+-------------------------+--------------------------
+             9005 |                   13 |                          3 |              21 |                   0 |                   0 |                   0 |                  8968 |                      0 |             1533316.90 |             1895.80 |                       965.00 |           6400.00 |                1524056.10 |              14789.30 |              1494477.50 |                     0.00
+(1 row)
+
+                          bucket                          | row_count | gross_pesos 
+----------------------------------------------------------+-----------+-------------
+ src.sales (raw extract)                                  |      9005 |  1533316.90
+   (-) exact duplicates removed                           |       -13 |    -1895.80
+   (-) conflicting duplicates superseded                  |        -3 |     -965.00
+   (-) rejected bad rows (rej.rej_sales)                  |       -21 |    -6400.00
+   (-) deleted via change log (tombstoned from src.sales) |         0 |           0
+   (+) net new rows inserted via change log               |         0 |           0
+   (+) change-log update delta on src.sales rows          |         0 |           0
+   (+) new rows from 2026-03-17 backfill                  |         0 |           0
+ = Expected mart.fct_sales total                          |      8968 |  1524056.10
+ Actual mart.fct_sales total                              |      8968 |  1524056.10
+ Unexplained difference (Expected - Actual)               |         0 |        0.00
+(11 rows)
+
+=== 2.2 CHANGE LOG LOAD ===
+DROP TABLE
+SELECT 224
+CREATE TABLE
+DO
+ last_lsn_before | last_lsn_after | events_read | duplicate_lsns_skipped | inserts_applied | updates_applied | deletes_applied | rows_rejected 
+-----------------+----------------+-------------+------------------------+-----------------+-----------------+-----------------+---------------
+               0 |       48222510 |         224 |                      4 |             210 |               7 |               3 |             0
+(1 row)
+
+ op | events_applied 
+----+----------------
+ D  |              3
+ I  |            210
+ U  |              7
+(3 rows)
+
+       receipt_no       | line_no | deleted_lsn |     deleted_at      | still_in_fct_sales 
+------------------------+---------+-------------+---------------------+--------------------
+ CNT-CARP-20260514-0004 |       1 |    48222421 | 2026-05-14 18:54:00 | f
+ CNT-TYK-20260513-0002  |       1 |    48222451 | 2026-05-14 18:57:00 | f
+ CNT-CARP-20260506-0005 |       1 |    48222510 | 2026-05-14 19:00:00 | f
+(3 rows)
+
+=== 2.2 IDEMPOTENCY ===
+DROP TABLE
+SELECT 224
+CREATE TABLE
+DO
+ last_lsn_before | last_lsn_after | events_read | duplicate_lsns_skipped | inserts_applied | updates_applied | deletes_applied | rows_rejected 
+-----------------+----------------+-------------+------------------------+-----------------+-----------------+-----------------+---------------
+        48222510 |       48222510 |         224 |                      0 |               0 |               0 |               0 |             0
+(1 row)
+
+ op | events_applied 
+----+----------------
+ D  |              3
+ I  |            210
+ U  |              7
+(3 rows)
+
+       receipt_no       | line_no | deleted_lsn |     deleted_at      | still_in_fct_sales 
+------------------------+---------+-------------+---------------------+--------------------
+ CNT-CARP-20260514-0004 |       1 |    48222421 | 2026-05-14 18:54:00 | f
+ CNT-TYK-20260513-0002  |       1 |    48222451 | 2026-05-14 18:57:00 | f
+ CNT-CARP-20260506-0005 |       1 |    48222510 | 2026-05-14 19:00:00 | f
+(3 rows)
+
+ 1_src_sales_rows | 2_exact_dups_removed | 3_conflict_dups_superseded | 4_rejected_rows | 5_changelog_inserts | 6_changelog_deletes | 7_backfill_new_rows | 8_mart_fct_sales_rows | 9_int_vs_mart_row_diff | 10_src_raw_gross_pesos | 11_pesos_exact_dups | 12_pesos_conflict_superseded | 13_pesos_rejected | 14_mart_gross_line_amount | 15_mart_refund_amount | 16_mart_net_sales_pesos | 17_int_vs_mart_peso_diff 
+------------------+----------------------+----------------------------+-----------------+---------------------+---------------------+---------------------+-----------------------+------------------------+------------------------+---------------------+------------------------------+-------------------+---------------------------+-----------------------+-------------------------+--------------------------
+             9005 |                   13 |                          3 |              21 |                 210 |                   3 |                   0 |                  9175 |                      0 |             1533316.90 |             1895.80 |                       965.00 |           6400.00 |                1548217.10 |              15444.30 |              1517328.50 |                     0.00
+(1 row)
+
+                          bucket                          | row_count | gross_pesos 
+----------------------------------------------------------+-----------+-------------
+ src.sales (raw extract)                                  |      9005 |  1533316.90
+   (-) exact duplicates removed                           |       -13 |    -1895.80
+   (-) conflicting duplicates superseded                  |        -3 |     -965.00
+   (-) rejected bad rows (rej.rej_sales)                  |       -21 |    -6400.00
+   (-) deleted via change log (tombstoned from src.sales) |        -1 |      -65.00
+   (+) net new rows inserted via change log               |       208 |    24091.00
+   (+) change-log update delta on src.sales rows          |         0 |      135.00
+   (+) new rows from 2026-03-17 backfill                  |         0 |           0
+ = Expected mart.fct_sales total                          |      9175 |  1548217.10
+ Actual mart.fct_sales total                              |      9175 |  1548217.10
+ Unexplained difference (Expected - Actual)               |         0 |        0.00
+(11 rows)
+
+=== 2.3 SCD2 PRICE CHANGE ===
+DROP TABLE
+SELECT 43
+DROP TABLE
+SELECT 42
+ALTER TABLE
+BEGIN
+UPDATE 0
+UPDATE 3
+INSERT 0 5
+COMMIT
+SELECT 0
+CREATE TABLE
+DO
+  watermark_before   |   watermark_after   | rows_picked_up | rows_inserted | rows_updated | rows_rejected | dups_removed 
+---------------------+---------------------+----------------+---------------+--------------+---------------+--------------
+ 2026-05-07 17:55:31 | 2026-05-16 17:40:59 |             69 |            69 |            0 |             0 |            0
+(1 row)
+
+ state | receipt_no | line_no | quantity | discount_amount | line_amount | source_updated_at 
+-------+------------+---------+----------+-----------------+-------------+-------------------
+(0 rows)
+
+ product_key | product_code |       product_name       | unit_price |     valid_from      |      valid_to       | is_current 
+-------------+--------------+--------------------------+------------+---------------------+---------------------+------------
+           2 | BK-0003      | PE Shirt                 |     350.00 | 1900-01-01 00:00:00 | 2026-05-15 06:00:00 | f
+          41 | BK-0003      | PE Shirt                 |     380.00 | 2026-05-15 06:00:00 | 9999-12-31 00:00:00 | t
+          21 | CN-0001      | Rice Meal, Chicken Adobo |      85.00 | 1900-01-01 00:00:00 | 2026-05-15 06:00:00 | f
+          43 | CN-0001      | Rice Meal, Chicken Adobo |      95.00 | 2026-05-15 06:00:00 | 9999-12-31 00:00:00 | t
+          27 | CN-0012      | Bottled Water, 500 ml    |      20.00 | 1900-01-01 00:00:00 | 2026-05-15 06:00:00 | f
+          44 | CN-0012      | Bottled Water, 500 ml    |      25.00 | 2026-05-15 06:00:00 | 9999-12-31 00:00:00 | t
+(6 rows)
+
+ product_code | product_key | dim_unit_price |     valid_from      |      valid_to       | is_current | fact_rows |    first_sale_at    |    last_sale_at     
+--------------+-------------+----------------+---------------------+---------------------+------------+-----------+---------------------+---------------------
+ BK-0003      |           2 |         350.00 | 1900-01-01 00:00:00 | 2026-05-15 06:00:00 | f          |       280 | 2025-08-04 15:49:16 | 2026-05-12 13:07:56
+ BK-0003      |          41 |         380.00 | 2026-05-15 06:00:00 | 9999-12-31 00:00:00 | t          |         2 | 2026-05-16 11:12:49 | 2026-05-16 14:34:56
+ CN-0001      |          21 |          85.00 | 1900-01-01 00:00:00 | 2026-05-15 06:00:00 | f          |       471 | 2025-08-04 11:59:31 | 2026-05-14 16:50:24
+ CN-0001      |          43 |          95.00 | 2026-05-15 06:00:00 | 9999-12-31 00:00:00 | t          |         4 | 2026-05-15 13:10:36 | 2026-05-16 17:29:19
+ CN-0012      |          27 |          20.00 | 1900-01-01 00:00:00 | 2026-05-15 06:00:00 | f          |       527 | 2025-08-04 09:36:18 | 2026-05-14 16:50:24
+ CN-0012      |          44 |          25.00 | 2026-05-15 06:00:00 | 9999-12-31 00:00:00 | t          |         2 | 2026-05-15 12:33:14 | 2026-05-15 15:46:33
+(6 rows)
+
+=== 2.4 & 2.5 LATE DATA & NEW COLUMN ===
+BEGIN
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+COMMIT
+SELECT 0
+CREATE TABLE
+DO
+  watermark_before   |   watermark_after   | rows_picked_up | rows_inserted | rows_updated | rows_rejected | dups_removed 
+---------------------+---------------------+----------------+---------------+--------------+---------------+--------------
+ 2026-05-16 17:40:59 | 2026-05-19 17:55:34 |            101 |           101 |            0 |             0 |            0
+(1 row)
+
+ state | receipt_no | line_no | quantity | discount_amount | line_amount | source_updated_at 
+-------+------------+---------+----------+-----------------+-------------+-------------------
+(0 rows)
+
+  stg_order_channel   | stg_rows 
+----------------------+----------
+ (NULL - pre-upgrade) |     9074
+ COUNTER              |       85
+ PREORDER_APP         |       16
+(3 rows)
+
+ mart_order_channel | fact_rows | net_sales  
+--------------------+-----------+------------
+ UNKNOWN            |      9244 | 1528161.50
+ COUNTER            |        85 |   10068.00
+ PREORDER_APP       |        16 |    2609.00
+(3 rows)
+
+      receipt_no       | line_no |       sold_at       |     arrived_at      | order_channel | product_key | product_code |       product_name       | sale_unit_price | dim_product_price_at_sale |     valid_from      |      valid_to       | is_current 
+-----------------------+---------+---------------------+---------------------+---------------+-------------+--------------+--------------------------+-----------------+---------------------------+---------------------+---------------------+------------
+ CNT-TYK-20260513-9001 |       1 | 2026-05-13 12:20:11 | 2026-05-18 08:05:30 | COUNTER       |          21 | CN-0001      | Rice Meal, Chicken Adobo |           85.00 |                     85.00 | 1900-01-01 00:00:00 | 2026-05-15 06:00:00 | f
+ CNT-TYK-20260514-9002 |       1 | 2026-05-14 12:21:11 | 2026-05-18 08:05:31 | COUNTER       |          27 | CN-0012      | Bottled Water, 500 ml    |           20.00 |                     20.00 | 1900-01-01 00:00:00 | 2026-05-15 06:00:00 | f
+(2 rows)
+
+=== 2.6 & 2.7 RERUN & BACKFILL ===
+CREATE TABLE
+INSERT 0 1
+BEGIN
+DROP TABLE
+SELECT 4
+DROP TABLE
+SELECT 43
+DROP TABLE
+SELECT 76
+DROP TABLE
+SELECT 3
+CREATE TABLE
+TRUNCATE TABLE
+DO
+DROP TABLE
+SELECT 73
+DROP TABLE
+SELECT 33
+DROP TABLE
+SELECT 106
+INSERT 0 0
+INSERT 0 1
+COMMIT
+        tbl         | src_rows | stg_rows | counts_match 
+--------------------+----------+----------+--------------
+ academic_calendar  |        3 |        3 | t
+ branches           |        4 |        4 | t
+ customers          |       76 |       76 | t
+ enroll_courses     |       33 |       33 | t
+ enroll_enrollments |      106 |      106 | t
+ enroll_students    |       73 |       73 | t
+ products           |       43 |       43 | t
+ sales              |     9175 |     9175 | t
+(8 rows)
+
+ source_name |    watermark_ts     | last_lsn 
+-------------+---------------------+----------
+ src.sales   | 2026-05-19 17:55:34 | 48222510
+(1 row)
+
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TABLE
+CREATE TABLE
+CREATE PROCEDURE
+TRUNCATE TABLE
+DO
+CALL
+ entity |            rule_name             | action_type | rows_touched |                                 description                                 
+--------+----------------------------------+-------------+--------------+-----------------------------------------------------------------------------
+ sales  | conflicting_duplicate_superseded | DEDUPLICATE |            3 | Conflicting duplicate (receipt_no, line_no) superseded by newest updated_at
+ sales  | exact_duplicate_removed          | DEDUPLICATE |           13 | Identical duplicate rows removed (kept 1 copy)
+ sales  | empty_discount_to_zero           | FIX         |          166 | Converted blank discount to 0.00
+ sales  | standardize_sold_at              | FIX         |          223 | Parsed MM/DD/YYYY and DD-Mon-YYYY timestamps to standard timestamp
+ sales  | strip_currency_and_commas        | FIX         |           80 | Removed PHP/currency prefix and thousands commas from amounts
+ sales  | trim_upper_branch_code           | FIX         |           96 | Trimmed whitespace and uppercased branch_code
+ sales  | trim_upper_customer_id           | FIX         |            0 | Trimmed/uppercased customer_id; empty converted to NULL
+ sales  | trim_upper_product_code          | FIX         |          144 | Trimmed whitespace and uppercased product_code
+ sales  | trim_upper_txn_type              | FIX         |           96 | Standardized txn_type to uppercase SALE/REFUND
+ sales  | rejected_invalid_sales           | REJECT      |           21 | Rows failing validity/referential/arithmetic rules sent to rej.rej_sales
+(10 rows)
+
+    reject_reason    | rejected_rows 
+---------------------+---------------
+ INVALID_QUANTITY    |             6
+ UNKNOWN_PRODUCT     |             5
+ LINE_TOTAL_MISMATCH |             4
+ INVALID_SOLD_AT     |             3
+ UNKNOWN_BRANCH      |             2
+ INVALID_TXN_TYPE    |             1
+(6 rows)
+
+CREATE FUNCTION
+BEGIN
+DROP TABLE
+SELECT 4
+ALTER TABLE
+DROP TABLE
+SELECT 42
+ALTER TABLE
+DROP TABLE
+SELECT 75
+ALTER TABLE
+DROP TABLE
+SELECT 3
+ALTER TABLE
+DELETE 6
+INSERT 0 6
+COMMIT
+  entity   |          rule_name           | action_type | rows_touched |                             description                              
+-----------+------------------------------+-------------+--------------+----------------------------------------------------------------------
+ customers | deduplicate_customers        | DEDUPLICATE |            1 | Deduplicated customer rows by normalized customer_id (e.g., C0021)
+ customers | trim_upper_customer_fields   | FIX         |           28 | Trimmed and uppercased customer_type and id_number
+ products  | deduplicate_products         | DEDUPLICATE |            1 | Deduplicated product rows by normalized product_code (e.g., cn-0007)
+ products  | empty_category_uncategorized | FIX         |            2 | Replaced empty product category with Uncategorized
+ products  | strip_currency_product_price | FIX         |            2 | Stripped PHP prefix and commas from product unit_price
+ products  | trim_upper_product_code      | FIX         |            2 | Trimmed whitespace and uppercased product_code
+(6 rows)
+
+BEGIN
+INSERT 0 1
+INSERT 0 3
+INSERT 0 365
+INSERT 0 4
+UPDATE 0
+UPDATE 0
+INSERT 0 0
+INSERT 0 1
+INSERT 0 75
+ setval 
+--------
+     75
+(1 row)
+
+COMMIT
+  dimension_table  | row_count 
+-------------------+-----------
+ mart.dim_branch   |         4
+ mart.dim_customer |        76
+ mart.dim_product  |        45
+ shared.dim_date   |       365
+ shared.dim_term   |         4
+(5 rows)
+
+ term_key | term_code | academic_year |    term_name    | start_date |  end_date  
+----------+-----------+---------------+-----------------+------------+------------
+       -1 | NO-TERM   | N/A           | Outside Term    |            | 
+    20251 | 2025-1    | 2025-2026     | First Semester  | 2025-08-04 | 2025-12-13
+    20252 | 2025-2    | 2025-2026     | Second Semester | 2026-01-12 | 2026-05-23
+    20253 | 2025-3    | 2025-2026     | Special Term    | 2026-06-01 | 2026-07-11
+(4 rows)
+
+ customer_key | customer_id | customer_type | student_id | staff_no 
+--------------+-------------+---------------+------------+----------
+           -1 | UNKNOWN     | UNKNOWN       |            | 
+(1 row)
+
+ branch_key | branch_code |                    branch_name                    | branch_type |          building          
+------------+-------------+---------------------------------------------------+-------------+----------------------------
+          1 | BKS-MAIN    | Campus Bookstore, Main Building                   | BOOKSTORE   | Main Building
+          2 | BKS-QPAV    | Campus Bookstore Annex, Quadricentennial Pavilion | BOOKSTORE   | Quadricentennial Pavilion
+          3 | CNT-CARP    | Campus Canteen, Multi-Deck Carpark                | CANTEEN     | Multi-Deck Carpark
+          4 | CNT-TYK     | Campus Canteen, Tan Yan Kee Student Center        | CANTEEN     | Tan Yan Kee Student Center
+(4 rows)
+
+ product_key | product_code |      product_name      |    category     | unit_price |     valid_from      |      valid_to       | is_current 
+-------------+--------------+------------------------+-----------------+------------+---------------------+---------------------+------------
+           1 | BK-0009      | Ballpen, Black         | School Supplies |      15.00 | 1900-01-01 00:00:00 | 9999-12-31 00:00:00 | t
+           2 | BK-0003      | PE Shirt               | Uniform         |     350.00 | 1900-01-01 00:00:00 | 2026-05-15 06:00:00 | f
+           3 | BK-0008      | Yellow Pad             | School Supplies |      45.00 | 1900-01-01 00:00:00 | 9999-12-31 00:00:00 | t
+           4 | CN-0005      | Spaghetti              | Meals           |      65.00 | 1900-01-01 00:00:00 | 9999-12-31 00:00:00 | t
+           5 | CN-0003      | Rice Meal, Fish Fillet | Meals           |      85.00 | 1900-01-01 00:00:00 | 9999-12-31 00:00:00 | t
+(5 rows)
+
+ date_key | full_date  | day_name | day_of_week | week_of_year | month_no | month_name | year_month | quarter_no | year_no | is_weekend | is_exam_week | term_key 
+----------+------------+----------+-------------+--------------+----------+------------+------------+------------+---------+------------+--------------+----------
+ 20250801 | 2025-08-01 | Friday   |           5 |           31 |        8 | August     | 2025-08    |          3 |    2025 | f          | f            |       -1
+ 20250802 | 2025-08-02 | Saturday |           6 |           31 |        8 | August     | 2025-08    |          3 |    2025 | t          | f            |       -1
+ 20250803 | 2025-08-03 | Sunday   |           7 |           31 |        8 | August     | 2025-08    |          3 |    2025 | t          | f            |       -1
+ 20250804 | 2025-08-04 | Monday   |           1 |           32 |        8 | August     | 2025-08    |          3 |    2025 | f          | f            |    20251
+ 20250805 | 2025-08-05 | Tuesday  |           2 |           32 |        8 | August     | 2025-08    |          3 |    2025 | f          | f            |    20251
+(5 rows)
+
+CREATE FUNCTION
+ inserted_or_updated 
+---------------------
+                   0
+(1 row)
+
+ fct_sales_rows 
+----------------
+           9345
+(1 row)
+
+ missing_date_key | missing_term_key | missing_branch_key | wrong_or_missing_product_key | missing_customer_key 
+------------------+------------------+--------------------+------------------------------+----------------------
+                0 |                0 |                  0 |                            0 |                    0
+(1 row)
+
+                                                                  QUERY PLAN                                                                   
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Hash Left Join  (cost=446.99..1164.95 rows=2576 width=89) (actual time=7.297..24.962 rows=9345.00 loops=1)
+   Hash Cond: (s.customer_id = c.customer_id)
+   Buffers: shared hit=199
+   ->  Hash Join  (cost=441.57..1152.67 rows=2576 width=91) (actual time=7.186..21.017 rows=9345.00 loops=1)
+         Hash Cond: (s.branch_code = b.branch_code)
+         Buffers: shared hit=197
+         ->  Hash Join  (cost=420.09..1124.37 rows=2576 width=95) (actual time=7.156..17.027 rows=9345.00 loops=1)
+               Hash Cond: ((s.sold_at)::date = d.full_date)
+               Buffers: shared hit=196
+               ->  Hash Join  (cost=395.67..1092.82 rows=2576 width=87) (actual time=6.992..12.317 rows=9345.00 loops=1)
+                     Hash Cond: (p.product_code = s.product_code)
+                     Join Filter: ((s.sold_at >= p.valid_from) AND (s.sold_at < p.valid_to))
+                     Rows Removed by Join Filter: 1298
+                     Buffers: shared hit=188
+                     ->  Seq Scan on dim_product p  (cost=0.00..15.00 rows=500 width=52) (actual time=0.008..0.018 rows=45.00 loops=1)
+                           Buffers: shared hit=1
+                     ->  Hash  (cost=279.74..279.74 rows=9274 width=91) (actual time=6.903..6.904 rows=9345.00 loops=1)
+                           Buckets: 16384  Batches: 1  Memory Usage: 1366kB
+                           Buffers: shared hit=187
+                           ->  Seq Scan on int_sales s  (cost=0.00..279.74 rows=9274 width=91) (actual time=0.009..2.868 rows=9345.00 loops=1)
+                                 Buffers: shared hit=187
+               ->  Hash  (cost=15.30..15.30 rows=730 width=12) (actual time=0.157..0.158 rows=365.00 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 24kB
+                     Buffers: shared hit=8
+                     ->  Seq Scan on dim_date d  (cost=0.00..15.30 rows=730 width=12) (actual time=0.014..0.092 rows=365.00 loops=1)
+                           Buffers: shared hit=8
+         ->  Hash  (cost=15.10..15.10 rows=510 width=36) (actual time=0.025..0.026 rows=4.00 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 9kB
+               Buffers: shared hit=1
+               ->  Seq Scan on dim_branch b  (cost=0.00..15.10 rows=510 width=36) (actual time=0.017..0.019 rows=4.00 loops=1)
+                     Buffers: shared hit=1
+   ->  Hash  (cost=3.52..3.52 rows=152 width=10) (actual time=0.060..0.061 rows=76.00 loops=1)
+         Buckets: 1024  Batches: 1  Memory Usage: 12kB
+         Buffers: shared hit=2
+         ->  Seq Scan on dim_customer c  (cost=0.00..3.52 rows=152 width=10) (actual time=0.029..0.040 rows=76.00 loops=1)
+               Buffers: shared hit=2
+ Planning:
+   Buffers: shared hit=4
+ Planning Time: 0.808 ms
+ Execution Time: 25.786 ms
+(40 rows)
+
+DROP TABLE
+SELECT 224
+CREATE TABLE
+DO
+ last_lsn_before | last_lsn_after | events_read | duplicate_lsns_skipped | inserts_applied | updates_applied | deletes_applied | rows_rejected 
+-----------------+----------------+-------------+------------------------+-----------------+-----------------+-----------------+---------------
+        48222510 |       48222510 |         224 |                      0 |               0 |               0 |               0 |             0
+(1 row)
+
+ op | events_applied 
+----+----------------
+ D  |              3
+ I  |            210
+ U  |              7
+(3 rows)
+
+       receipt_no       | line_no | deleted_lsn |     deleted_at      | still_in_fct_sales 
+------------------------+---------+-------------+---------------------+--------------------
+ CNT-CARP-20260514-0004 |       1 |    48222421 | 2026-05-14 18:54:00 | f
+ CNT-TYK-20260513-0002  |       1 |    48222451 | 2026-05-14 18:57:00 | f
+ CNT-CARP-20260506-0005 |       1 |    48222510 | 2026-05-14 19:00:00 | f
+(3 rows)
+
+INSERT 0 1
+CREATE TABLE
+INSERT 0 1
+DO
+TRUNCATE TABLE
+INSERT 0 41
+CALL
+ inserted_or_updated 
+---------------------
+                  14
+(1 row)
+
+INSERT 0 1
+TRUNCATE TABLE
+INSERT 0 41
+CALL
+ inserted_or_updated 
+---------------------
+                   0
+(1 row)
+
+INSERT 0 1
+     phase      | fct_rows | gross_pesos | net_sales_pesos 
+----------------+----------+-------------+-----------------
+ 1_BEFORE_RERUN |     9345 |  1573327.10 |      1540838.50
+ 2_AFTER_RERUN  |     9345 |  1573327.10 |      1540838.50
+(2 rows)
+
+       receipt_no       | line_no | resurrected 
+------------------------+---------+-------------
+ CNT-CARP-20260514-0004 |       1 | f
+ CNT-TYK-20260513-0002  |       1 | f
+ CNT-CARP-20260506-0005 |       1 | f
+(3 rows)
+
+          phase          | mar17_rows | mar17_net_sales | other_days_rows | other_days_net 
+-------------------------+------------+-----------------+-----------------+----------------
+ 1_BEFORE_BACKFILL       |         27 |         6139.00 |            9318 |     1534699.50
+ 2_AFTER_FIRST_BACKFILL  |         41 |         6895.00 |            9318 |     1534699.50
+ 3_AFTER_SECOND_BACKFILL |         41 |         6895.00 |            9318 |     1534699.50
+(3 rows)
+
+ branch_code | rows_20260317 | net_sales_20260317 
+-------------+---------------+--------------------
+ BKS-MAIN    |             7 |            4007.00
+ BKS-QPAV    |             4 |            1084.00
+ CNT-CARP    |            14 |             756.00
+ CNT-TYK     |            16 |            1048.00
+(4 rows)
+
+=== FINAL AUDIT TOTALS & TESTS ===
+ 1_src_sales_rows | 2_exact_dups_removed | 3_conflict_dups_superseded | 4_rejected_rows | 5_changelog_inserts | 6_changelog_deletes | 7_backfill_new_rows | 8_mart_fct_sales_rows | 9_int_vs_mart_row_diff | 10_src_raw_gross_pesos | 11_pesos_exact_dups | 12_pesos_conflict_superseded | 13_pesos_rejected | 14_mart_gross_line_amount | 15_mart_refund_amount | 16_mart_net_sales_pesos | 17_int_vs_mart_peso_diff 
+------------------+----------------------+----------------------------+-----------------+---------------------+---------------------+---------------------+-----------------------+------------------------+------------------------+---------------------+------------------------------+-------------------+---------------------------+-----------------------+-------------------------+--------------------------
+             9175 |                   13 |                          3 |              21 |                 210 |                   3 |                  14 |                  9359 |                      0 |             1558426.90 |             1895.80 |                       965.00 |           6400.00 |                1574083.10 |              16244.30 |              1541594.50 |                     0.00
+(1 row)
+
+                          bucket                          | row_count | gross_pesos 
+----------------------------------------------------------+-----------+-------------
+ src.sales (raw extract)                                  |      9175 |  1558426.90
+   (-) exact duplicates removed                           |       -13 |    -1895.80
+   (-) conflicting duplicates superseded                  |        -3 |     -965.00
+   (-) rejected bad rows (rej.rej_sales)                  |       -21 |    -6400.00
+   (-) deleted via change log (tombstoned from src.sales) |        -1 |      -65.00
+   (+) net new rows inserted via change log               |       208 |    24091.00
+   (+) change-log update delta on src.sales rows          |         0 |      135.00
+   (+) new rows from 2026-03-17 backfill                  |        14 |      756.00
+ = Expected mart.fct_sales total                          |      9359 |  1574083.10
+ Actual mart.fct_sales total                              |      9359 |  1574083.10
+ Unexplained difference (Expected - Actual)               |         0 |        0.00
+(11 rows)
+
+DO
+ branch_code |                    branch_name                    | newest_sale_date | load_date  | days_old | freshness_status 
+-------------+---------------------------------------------------+------------------+------------+----------+------------------
+ BKS-MAIN    | Campus Bookstore, Main Building                   | 2026-05-19       | 2026-05-20 |        1 | OK
+ BKS-QPAV    | Campus Bookstore Annex, Quadricentennial Pavilion | 2026-05-19       | 2026-05-20 |        1 | OK
+ CNT-CARP    | Campus Canteen, Multi-Deck Carpark                | 2026-05-19       | 2026-05-20 |        1 | OK
+ CNT-TYK     | Campus Canteen, Tan Yan Kee Student Center        | 2026-05-19       | 2026-05-20 |        1 | OK
+(4 rows)
+
+ alert_id | load_date  | branch_code |  alert_type  | severity |                                                                           message                                                                            | resolved 
+----------+------------+-------------+--------------+----------+--------------------------------------------------------------------------------------------------------------------------------------------------------------+----------
+        1 | 2026-05-01 | BKS-QPAV    | STALE_BRANCH | WARNING  | Branch BKS-QPAV (Campus Bookstore Annex, Quadricentennial Pavilion) is STALE as of 2026-05-01: newest sale is 2026-04-24 (7 days behind, threshold > 2 days) | t
+(1 row)
+
+BEGIN
+TRUNCATE TABLE
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+COMMIT
+ test_id | test_category |                   test_name                    | rows_failed | status |                                                         details                                                          
+---------+---------------+------------------------------------------------+-------------+--------+--------------------------------------------------------------------------------------------------------------------------
+       1 | completeness  | fct_sales_required_fields_not_null             |           0 | PASS   | Checks receipt_no, line_no, date_key, branch_key, product_key, customer_key, txn_type, sold_at, line_amount are non-null
+       2 | completeness  | special_unknown_dimension_rows_exist           |           0 | PASS   | Verifies term_key = -1 and customer_key = -1 exist
+       3 | validity      | fct_sales_amounts_and_codes_valid              |           0 | PASS   | Checks quantity > 0, unit_price > 0, discount_amount >= 0, line_amount > 0, valid txn_type & payment_method
+       4 | validity      | shared_standards_colleges_and_students         |           0 | PASS   | Verifies exactly 5 standard colleges and S+7 digits student_id format
+       5 | uniqueness    | fct_sales_grain_and_dim_product_current_unique |           0 | PASS   | Checks no duplicate (receipt_no, line_no) in fct_sales and at most 1 is_current row per product_code
+       6 | consistency   | fct_sales_line_amount_arithmetic               |           0 | PASS   | Checks round(quantity * unit_price - discount_amount, 2) = line_amount
+       7 | consistency   | fct_sales_referential_and_scd2_integrity       |           0 | PASS   | Checks every fact row joins to valid dim_date, dim_term, dim_branch, dim_customer, and time-valid dim_product
+       8 | freshness     | branch_feed_freshness_check                    |           0 | PASS   | Checks audit.alerts for unresolved STALE_BRANCH alerts (run 03_freshness_alert.sql to evaluate against load_date)
+(8 rows)
+
+    reject_reason    | rejected_rows 
+---------------------+---------------
+ INVALID_QUANTITY    |             6
+ UNKNOWN_PRODUCT     |             5
+ LINE_TOTAL_MISMATCH |             4
+ INVALID_SOLD_AT     |             3
+ UNKNOWN_BRANCH      |             2
+ INVALID_TXN_TYPE    |             1
+(6 rows)
+
+ reject_id |   batch_tag    |  reject_reason   |       receipt_no       | line_no |       sold_at       | branch_code | product_code | quantity | line_total 
+-----------+----------------+------------------+------------------------+---------+---------------------+-------------+--------------+----------+------------
+        22 | src_sales_full | INVALID_QUANTITY | BKS-MAIN-20250804-0007 | 3       | 2025-08-04 16:42:48 | BKS-MAIN    | BK-0009      |          | 30.00
+        23 | src_sales_full | UNKNOWN_PRODUCT  | BKS-MAIN-20260113-0004 | 3       | 2026-01-13 10:33:14 | BKS-MAIN    |              | 1        | 1150.00
+        24 | src_sales_full | INVALID_SOLD_AT  | BKS-QPAV-20250804-0005 | 2       | N/A                 | BKS-QPAV    | BK-0007      | 1        | 55.00
+(3 rows)
+

@@ -1,0 +1,523 @@
+{
+  "kpi": {
+    "total_fact_lines": 9359,
+    "total_receipts": 6073,
+    "gross_sales": 1557838.8,
+    "refund_amount": 16244.3,
+    "total_discounts": 15283.9,
+    "net_sales": 1541594.5
+  },
+  "branch_term": [
+    {
+      "branch_code": "BKS-MAIN",
+      "branch_name": "Campus Bookstore, Main Building",
+      "branch_type": "BOOKSTORE",
+      "term_code": "2025-1",
+      "net_sales": 328488.7
+    },
+    {
+      "branch_code": "BKS-MAIN",
+      "branch_name": "Campus Bookstore, Main Building",
+      "branch_type": "BOOKSTORE",
+      "term_code": "2025-2",
+      "net_sales": 286995.8
+    },
+    {
+      "branch_code": "BKS-QPAV",
+      "branch_name": "Campus Bookstore Annex, Quadricentennial Pavilion",
+      "branch_type": "BOOKSTORE",
+      "term_code": "2025-1",
+      "net_sales": 304962.2
+    },
+    {
+      "branch_code": "BKS-QPAV",
+      "branch_name": "Campus Bookstore Annex, Quadricentennial Pavilion",
+      "branch_type": "BOOKSTORE",
+      "term_code": "2025-2",
+      "net_sales": 271871.8
+    },
+    {
+      "branch_code": "CNT-CARP",
+      "branch_name": "Campus Canteen, Multi-Deck Carpark",
+      "branch_type": "CANTEEN",
+      "term_code": "2025-1",
+      "net_sales": 84702.0
+    },
+    {
+      "branch_code": "CNT-CARP",
+      "branch_name": "Campus Canteen, Multi-Deck Carpark",
+      "branch_type": "CANTEEN",
+      "term_code": "2025-2",
+      "net_sales": 85569.0
+    },
+    {
+      "branch_code": "CNT-TYK",
+      "branch_name": "Campus Canteen, Tan Yan Kee Student Center",
+      "branch_type": "CANTEEN",
+      "term_code": "2025-1",
+      "net_sales": 91148.0
+    },
+    {
+      "branch_code": "CNT-TYK",
+      "branch_name": "Campus Canteen, Tan Yan Kee Student Center",
+      "branch_type": "CANTEEN",
+      "term_code": "2025-2",
+      "net_sales": 87857.0
+    }
+  ],
+  "monthly_trend": [
+    {
+      "year_month": "2025-08",
+      "branch_code": "BKS-MAIN",
+      "net_sales": 116424.7
+    },
+    {
+      "year_month": "2025-08",
+      "branch_code": "BKS-QPAV",
+      "net_sales": 101175.6
+    },
+    {
+      "year_month": "2025-08",
+      "branch_code": "CNT-CARP",
+      "net_sales": 15401.0
+    },
+    {
+      "year_month": "2025-08",
+      "branch_code": "CNT-TYK",
+      "net_sales": 19462.0
+    },
+    {
+      "year_month": "2025-09",
+      "branch_code": "BKS-MAIN",
+      "net_sales": 43044.7
+    },
+    {
+      "year_month": "2025-09",
+      "branch_code": "BKS-QPAV",
+      "net_sales": 56301.3
+    },
+    {
+      "year_month": "2025-09",
+      "branch_code": "CNT-CARP",
+      "net_sales": 19752.0
+    },
+    {
+      "year_month": "2025-09",
+      "branch_code": "CNT-TYK",
+      "net_sales": 20693.0
+    },
+    {
+      "year_month": "2025-10",
+      "branch_code": "BKS-MAIN",
+      "net_sales": 72134.5
+    },
+    {
+      "year_month": "2025-10",
+      "branch_code": "BKS-QPAV",
+      "net_sales": 64607.3
+    },
+    {
+      "year_month": "2025-10",
+      "branch_code": "CNT-CARP",
+      "net_sales": 20171.0
+    },
+    {
+      "year_month": "2025-10",
+      "branch_code": "CNT-TYK",
+      "net_sales": 21927.0
+    },
+    {
+      "year_month": "2025-11",
+      "branch_code": "BKS-MAIN",
+      "net_sales": 63860.3
+    },
+    {
+      "year_month": "2025-11",
+      "branch_code": "BKS-QPAV",
+      "net_sales": 55824.0
+    },
+    {
+      "year_month": "2025-11",
+      "branch_code": "CNT-CARP",
+      "net_sales": 18823.0
+    },
+    {
+      "year_month": "2025-11",
+      "branch_code": "CNT-TYK",
+      "net_sales": 18167.0
+    },
+    {
+      "year_month": "2025-12",
+      "branch_code": "BKS-MAIN",
+      "net_sales": 33024.5
+    },
+    {
+      "year_month": "2025-12",
+      "branch_code": "BKS-QPAV",
+      "net_sales": 27054.0
+    },
+    {
+      "year_month": "2025-12",
+      "branch_code": "CNT-CARP",
+      "net_sales": 10555.0
+    },
+    {
+      "year_month": "2025-12",
+      "branch_code": "CNT-TYK",
+      "net_sales": 10899.0
+    },
+    {
+      "year_month": "2026-01",
+      "branch_code": "BKS-MAIN",
+      "net_sales": 102483.2
+    },
+    {
+      "year_month": "2026-01",
+      "branch_code": "BKS-QPAV",
+      "net_sales": 89757.9
+    },
+    {
+      "year_month": "2026-01",
+      "branch_code": "CNT-CARP",
+      "net_sales": 13401.0
+    },
+    {
+      "year_month": "2026-01",
+      "branch_code": "CNT-TYK",
+      "net_sales": 13969.0
+    },
+    {
+      "year_month": "2026-02",
+      "branch_code": "BKS-MAIN",
+      "net_sales": 49869.2
+    },
+    {
+      "year_month": "2026-02",
+      "branch_code": "BKS-QPAV",
+      "net_sales": 43291.9
+    },
+    {
+      "year_month": "2026-02",
+      "branch_code": "CNT-CARP",
+      "net_sales": 19139.0
+    },
+    {
+      "year_month": "2026-02",
+      "branch_code": "CNT-TYK",
+      "net_sales": 18766.0
+    },
+    {
+      "year_month": "2026-03",
+      "branch_code": "BKS-MAIN",
+      "net_sales": 65154.8
+    },
+    {
+      "year_month": "2026-03",
+      "branch_code": "BKS-QPAV",
+      "net_sales": 68178.4
+    },
+    {
+      "year_month": "2026-03",
+      "branch_code": "CNT-CARP",
+      "net_sales": 22473.0
+    },
+    {
+      "year_month": "2026-03",
+      "branch_code": "CNT-TYK",
+      "net_sales": 20399.0
+    },
+    {
+      "year_month": "2026-04",
+      "branch_code": "BKS-MAIN",
+      "net_sales": 47292.8
+    },
+    {
+      "year_month": "2026-04",
+      "branch_code": "BKS-QPAV",
+      "net_sales": 43525.1
+    },
+    {
+      "year_month": "2026-04",
+      "branch_code": "CNT-CARP",
+      "net_sales": 19103.0
+    },
+    {
+      "year_month": "2026-04",
+      "branch_code": "CNT-TYK",
+      "net_sales": 21943.0
+    },
+    {
+      "year_month": "2026-05",
+      "branch_code": "BKS-MAIN",
+      "net_sales": 22195.8
+    },
+    {
+      "year_month": "2026-05",
+      "branch_code": "BKS-QPAV",
+      "net_sales": 27118.5
+    },
+    {
+      "year_month": "2026-05",
+      "branch_code": "CNT-CARP",
+      "net_sales": 11453.0
+    },
+    {
+      "year_month": "2026-05",
+      "branch_code": "CNT-TYK",
+      "net_sales": 12780.0
+    }
+  ],
+  "category_customer": [
+    {
+      "category": "Uniform",
+      "customer_type": "STAFF",
+      "net_sales": 60795.0,
+      "total_cat": 542095.0
+    },
+    {
+      "category": "Uniform",
+      "customer_type": "STUDENT",
+      "net_sales": 238430.0,
+      "total_cat": 542095.0
+    },
+    {
+      "category": "Uniform",
+      "customer_type": "UNKNOWN",
+      "net_sales": 242870.0,
+      "total_cat": 542095.0
+    },
+    {
+      "category": "Books",
+      "customer_type": "STAFF",
+      "net_sales": 42795.0,
+      "total_cat": 375583.0
+    },
+    {
+      "category": "Books",
+      "customer_type": "STUDENT",
+      "net_sales": 164870.0,
+      "total_cat": 375583.0
+    },
+    {
+      "category": "Books",
+      "customer_type": "UNKNOWN",
+      "net_sales": 167918.0,
+      "total_cat": 375583.0
+    },
+    {
+      "category": "School Supplies",
+      "customer_type": "STAFF",
+      "net_sales": 20101.5,
+      "total_cat": 178889.5
+    },
+    {
+      "category": "School Supplies",
+      "customer_type": "STUDENT",
+      "net_sales": 76466.0,
+      "total_cat": 178889.5
+    },
+    {
+      "category": "School Supplies",
+      "customer_type": "UNKNOWN",
+      "net_sales": 82322.0,
+      "total_cat": 178889.5
+    },
+    {
+      "category": "Meals",
+      "customer_type": "STAFF",
+      "net_sales": 20820.0,
+      "total_cat": 174685.0
+    },
+    {
+      "category": "Meals",
+      "customer_type": "STUDENT",
+      "net_sales": 73545.0,
+      "total_cat": 174685.0
+    },
+    {
+      "category": "Meals",
+      "customer_type": "UNKNOWN",
+      "net_sales": 80320.0,
+      "total_cat": 174685.0
+    },
+    {
+      "category": "Drinks",
+      "customer_type": "STAFF",
+      "net_sales": 10005.0,
+      "total_cat": 82506.0
+    },
+    {
+      "category": "Drinks",
+      "customer_type": "STUDENT",
+      "net_sales": 36593.0,
+      "total_cat": 82506.0
+    },
+    {
+      "category": "Drinks",
+      "customer_type": "UNKNOWN",
+      "net_sales": 35908.0,
+      "total_cat": 82506.0
+    },
+    {
+      "category": "Snacks",
+      "customer_type": "STAFF",
+      "net_sales": 10710.0,
+      "total_cat": 82185.0
+    },
+    {
+      "category": "Snacks",
+      "customer_type": "STUDENT",
+      "net_sales": 34510.0,
+      "total_cat": 82185.0
+    },
+    {
+      "category": "Snacks",
+      "customer_type": "UNKNOWN",
+      "net_sales": 36965.0,
+      "total_cat": 82185.0
+    },
+    {
+      "category": "Accessories",
+      "customer_type": "STAFF",
+      "net_sales": 7506.0,
+      "total_cat": 68826.0
+    },
+    {
+      "category": "Accessories",
+      "customer_type": "STUDENT",
+      "net_sales": 27460.0,
+      "total_cat": 68826.0
+    },
+    {
+      "category": "Accessories",
+      "customer_type": "UNKNOWN",
+      "net_sales": 33860.0,
+      "total_cat": 68826.0
+    },
+    {
+      "category": "Uncategorized",
+      "customer_type": "STAFF",
+      "net_sales": 4815.0,
+      "total_cat": 36825.0
+    },
+    {
+      "category": "Uncategorized",
+      "customer_type": "STUDENT",
+      "net_sales": 17515.0,
+      "total_cat": 36825.0
+    },
+    {
+      "category": "Uncategorized",
+      "customer_type": "UNKNOWN",
+      "net_sales": 14495.0,
+      "total_cat": 36825.0
+    }
+  ],
+  "exam_lift": [
+    {
+      "is_exam_week": true,
+      "label": "Exam Weeks",
+      "days": 20,
+      "avg_daily_net_sales": 2006.4
+    },
+    {
+      "is_exam_week": false,
+      "label": "Regular Weeks",
+      "days": 203,
+      "avg_daily_net_sales": 1522.9
+    }
+  ],
+  "college_spend": [
+    {
+      "college_code": "CCS",
+      "college_name": "College of Computer Studies",
+      "buyers": 15,
+      "net_sales": 199370.0,
+      "avg_spend_per_buyer": 13291.33
+    },
+    {
+      "college_code": "CBA",
+      "college_name": "College of Business Administration",
+      "buyers": 8,
+      "net_sales": 98583.0,
+      "avg_spend_per_buyer": 12322.88
+    },
+    {
+      "college_code": "CoS",
+      "college_name": "College of Science",
+      "buyers": 10,
+      "net_sales": 115009.0,
+      "avg_spend_per_buyer": 11500.9
+    },
+    {
+      "college_code": "CoE",
+      "college_name": "College of Engineering",
+      "buyers": 14,
+      "net_sales": 144801.0,
+      "avg_spend_per_buyer": 10342.93
+    },
+    {
+      "college_code": "CAL",
+      "college_name": "College of Arts and Letters",
+      "buyers": 5,
+      "net_sales": 49309.0,
+      "avg_spend_per_buyer": 9861.8
+    }
+  ],
+  "scd2_price_change": [
+    {
+      "product_code": "BK-0003",
+      "product_name": "PE Shirt",
+      "valid_from": "1900-01-01T00:00:00",
+      "period": "Old Price",
+      "unit_price": 350.0,
+      "units": 298,
+      "net_sales": 102795.0
+    },
+    {
+      "product_code": "BK-0003",
+      "product_name": "PE Shirt",
+      "valid_from": "2026-05-15T06:00:00",
+      "period": "New Price",
+      "unit_price": 380.0,
+      "units": 3,
+      "net_sales": 1140.0
+    },
+    {
+      "product_code": "CN-0001",
+      "product_name": "Rice Meal, Chicken Adobo",
+      "valid_from": "1900-01-01T00:00:00",
+      "period": "Old Price",
+      "unit_price": 85.0,
+      "units": 519,
+      "net_sales": 44115.0
+    },
+    {
+      "product_code": "CN-0001",
+      "product_name": "Rice Meal, Chicken Adobo",
+      "valid_from": "2026-05-15T06:00:00",
+      "period": "New Price",
+      "unit_price": 95.0,
+      "units": 8,
+      "net_sales": 760.0
+    },
+    {
+      "product_code": "CN-0012",
+      "product_name": "Bottled Water, 500 ml",
+      "valid_from": "1900-01-01T00:00:00",
+      "period": "Old Price",
+      "unit_price": 20.0,
+      "units": 790,
+      "net_sales": 15800.0
+    },
+    {
+      "product_code": "CN-0012",
+      "product_name": "Bottled Water, 500 ml",
+      "valid_from": "2026-05-15T06:00:00",
+      "period": "New Price",
+      "unit_price": 25.0,
+      "units": 10,
+      "net_sales": 250.0
+    }
+  ]
+}

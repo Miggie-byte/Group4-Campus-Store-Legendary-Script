@@ -1,0 +1,124 @@
+﻿=== 3.1 ROW LEVEL SECURITY ===
+BEGIN
+CREATE TABLE
+INSERT 0 4
+DO
+GRANT
+GRANT
+GRANT
+GRANT
+ALTER TABLE
+DROP POLICY
+CREATE POLICY
+COMMIT
+=== AS OWNER (postgres): sees all 4 branches ===
+ active_role | visible_fact_rows | visible_net_sales 
+-------------+-------------------+-------------------
+ postgres    |              9359 |        1541594.50
+(1 row)
+
+ branch_code | rows | net_sales 
+-------------+------+-----------
+ BKS-MAIN    | 1915 | 615484.50
+ BKS-QPAV    | 1893 | 576834.00
+ CNT-CARP    | 2716 | 170271.00
+ CNT-TYK     | 2835 | 179005.00
+(4 rows)
+
+=== AS mgr_bks_main: sees ONLY BKS-MAIN ===
+SET
+ active_role  | visible_fact_rows | visible_net_sales 
+--------------+-------------------+-------------------
+ mgr_bks_main |              1915 |         615484.50
+(1 row)
+
+ branch_code | rows | net_sales 
+-------------+------+-----------
+ BKS-MAIN    | 1915 | 615484.50
+(1 row)
+
+RESET
+=== AS mgr_cnt_tyk: sees ONLY CNT-TYK ===
+SET
+ active_role | visible_fact_rows | visible_net_sales 
+-------------+-------------------+-------------------
+ mgr_cnt_tyk |              2835 |         179005.00
+(1 row)
+
+RESET
+=== 3.3 RECOVERY DRILL: BACKUP ===
+=== Pre-backup totals ===
+ total_fact_lines | net_sales  
+------------------+------------
+             9359 | 1541594.50
+(1 row)
+
+Backup complete: C:\Users\Joshua Miguel Sales\Downloads\campus-store-starter-kit\campus-store-starter-kit\sql\08_ops\campus_store.dump (921,996 bytes) in 0.799 s
+=== 3.3 RECOVERY DRILL: BREAK ===
+DROP TABLE
+=== 3.3 RECOVERY DRILL: RESTORE ===
+pg_restore (mart.fct_sales) completed in 0.239 s
+=== Recreating dependent views, MV, index, and RLS policies dropped by CASCADE ===
+CREATE VIEW
+CREATE VIEW
+ total_fact_lines | total_receipts | gross_sales | refund_amount | total_discounts | net_sales  
+------------------+----------------+-------------+---------------+-----------------+------------
+             9359 |           6073 |  1557838.80 |      16244.30 |        15283.90 | 1541594.50
+(1 row)
+
+BEGIN
+CREATE TABLE
+INSERT 0 4
+DO
+GRANT
+GRANT
+GRANT
+GRANT
+ALTER TABLE
+DROP POLICY
+CREATE POLICY
+COMMIT
+=== AS OWNER (postgres): sees all 4 branches ===
+ active_role | visible_fact_rows | visible_net_sales 
+-------------+-------------------+-------------------
+ postgres    |              9359 |        1541594.50
+(1 row)
+
+ branch_code | rows | net_sales 
+-------------+------+-----------
+ BKS-MAIN    | 1915 | 615484.50
+ BKS-QPAV    | 1893 | 576834.00
+ CNT-CARP    | 2716 | 170271.00
+ CNT-TYK     | 2835 | 179005.00
+(4 rows)
+
+=== AS mgr_bks_main: sees ONLY BKS-MAIN ===
+SET
+ active_role  | visible_fact_rows | visible_net_sales 
+--------------+-------------------+-------------------
+ mgr_bks_main |              1915 |         615484.50
+(1 row)
+
+ branch_code | rows | net_sales 
+-------------+------+-----------
+ BKS-MAIN    | 1915 | 615484.50
+(1 row)
+
+RESET
+=== AS mgr_cnt_tyk: sees ONLY CNT-TYK ===
+SET
+ active_role | visible_fact_rows | visible_net_sales 
+-------------+-------------------+-------------------
+ mgr_cnt_tyk |              2835 |         179005.00
+(1 row)
+
+RESET
+CREATE INDEX
+SELECT 164
+ANALYZE
+=== Post-restore totals ===
+ total_fact_lines | net_sales  
+------------------+------------
+             9359 | 1541594.50
+(1 row)
+
