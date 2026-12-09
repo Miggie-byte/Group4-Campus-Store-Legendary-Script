@@ -26,7 +26,25 @@
 ## 1.1 Staging
 
 **Name/role:** Dartagnan Philippe Barcelon - ETL Engineer  
-**Query/command:** `psql -U postgres -d campus_store -f sql/01_staging/01_stage_source.sql`, followed by the staging count query recorded in the output file.
+**Query/command:**
+```powershell
+psql -U postgres -d campus_store -f sql/01_staging/01_stage_source.sql
+```
+
+```sql
+SELECT tbl, src_rows, stg_rows, (src_rows = stg_rows) AS counts_match
+FROM (
+    SELECT 'branches' AS tbl, (SELECT count(*) FROM src.branches) AS src_rows, (SELECT count(*) FROM stg.stg_branches) AS stg_rows
+    UNION ALL SELECT 'products', (SELECT count(*) FROM src.products), (SELECT count(*) FROM stg.stg_products)
+    UNION ALL SELECT 'customers', (SELECT count(*) FROM src.customers), (SELECT count(*) FROM stg.stg_customers)
+    UNION ALL SELECT 'academic_calendar', (SELECT count(*) FROM src.academic_calendar), (SELECT count(*) FROM stg.stg_academic_calendar)
+    UNION ALL SELECT 'sales', (SELECT count(*) FROM src.sales), (SELECT count(*) FROM stg.stg_sales)
+    UNION ALL SELECT 'enroll_students', (SELECT count(*) FROM src.enroll_students), (SELECT count(*) FROM stg.stg_enroll_students)
+    UNION ALL SELECT 'enroll_courses', (SELECT count(*) FROM src.enroll_courses), (SELECT count(*) FROM stg.stg_enroll_courses)
+    UNION ALL SELECT 'enroll_enrollments', (SELECT count(*) FROM src.enroll_enrollments), (SELECT count(*) FROM stg.stg_enroll_enrollments)
+) counts
+ORDER BY tbl;
+```
 
 **Output:**
 ```text
@@ -45,7 +63,14 @@ sales              8815 8815 t
 ## 1.2 Cleaning Rules
 
 **Name/role:** Dartagnan Philippe Barcelon - ETL Engineer; Jan Enzo Bactad - Data Steward  
-**Query/command:** `CALL int.process_sales_batch('src_sales_full', 0);` and the `audit.rule_effects` rule summary.
+**Query/command:**
+```sql
+CALL int.process_sales_batch('src_sales_full', false);
+SELECT entity, rule_name, action_type, rows_touched, description
+FROM audit.cleaning_rule_stats
+WHERE batch_tag = 'src_sales_full'
+ORDER BY rule_name;
+```
 
 **Output:** Sales rules touched 12 exact duplicates, 3 conflicting duplicates, 162 blank discounts, 221 date formats, 78 money formats, 95 branch codes, 142 product codes, 94 transaction types, and 20 rejected rows. Duplicate and reject counts are separate from ordinary fixes.
 
@@ -54,7 +79,18 @@ sales              8815 8815 t
 ## 1.3 Dimensions
 
 **Name/role:** Joshua Miguel Sales - Data Architect  
-**Query/command:** `SELECT 'mart.dim_branch' ...` and the individual `SELECT` queries recorded in the evidence file.
+**Query/command:**
+```sql
+SELECT 'shared.dim_term' AS dimension_table, count(*) AS row_count FROM shared.dim_term
+UNION ALL SELECT 'shared.dim_date', count(*) FROM shared.dim_date
+UNION ALL SELECT 'mart.dim_branch', count(*) FROM mart.dim_branch
+UNION ALL SELECT 'mart.dim_product', count(*) FROM mart.dim_product
+UNION ALL SELECT 'mart.dim_customer', count(*) FROM mart.dim_customer
+ORDER BY dimension_table;
+
+SELECT * FROM shared.dim_term ORDER BY term_key;
+SELECT * FROM mart.dim_customer WHERE customer_key = -1;
+```
 
 **Output:**
 ```text
@@ -72,7 +108,23 @@ shared.dim_term: 4
 ## 1.4 Surrogate Keys
 
 **Name/role:** Joshua Miguel Sales - Data Architect  
-**Query/command:** `SELECT count(*) FROM mart.fct_sales` and the missing/wrong key audit query in [`sql/03_marts/02_load_fct_sales.sql`](../sql/03_marts/02_load_fct_sales.sql).
+**Query/command:**
+```sql
+SELECT count(*) AS fct_sales_rows FROM mart.fct_sales;
+
+SELECT
+    count(*) FILTER (WHERE d.date_key IS NULL) AS missing_date_key,
+    count(*) FILTER (WHERE t.term_key IS NULL) AS missing_term_key,
+    count(*) FILTER (WHERE b.branch_key IS NULL) AS missing_branch_key,
+    count(*) FILTER (WHERE p.product_key IS NULL OR f.sold_at < p.valid_from OR f.sold_at >= p.valid_to) AS wrong_or_missing_product_key,
+    count(*) FILTER (WHERE c.customer_key IS NULL) AS missing_customer_key
+FROM mart.fct_sales f
+LEFT JOIN shared.dim_date d ON d.date_key = f.date_key
+LEFT JOIN shared.dim_term t ON t.term_key = f.term_key
+LEFT JOIN mart.dim_branch b ON b.branch_key = f.branch_key
+LEFT JOIN mart.dim_product p ON p.product_key = f.product_key
+LEFT JOIN mart.dim_customer c ON c.customer_key = f.customer_key;
+```
 
 **Output:**
 ```text
@@ -89,7 +141,7 @@ missing_customer_key = 0
 ## 1.5 Audit Totals
 
 **Name/role:** Jan Enzo Bactad - Data Steward  
-**Query/command:** [`sql/04_tests/02_audit_totals.sql`](../sql/04_tests/02_audit_totals.sql)
+**Query/command:** `psql -U postgres -d campus_store -f sql/04_tests/02_audit_totals.sql`
 
 **Output:** Initial reconciliation:
 ```text
@@ -113,7 +165,7 @@ unexplained peso difference = 0.00
 ## 1.6 Shared Tables
 
 **Name/role:** Joshua Miguel Sales - Data Architect  
-**Query/command:** Counts and join queries in [`sql/03_marts/03_shared_dimensions.sql`](../sql/03_marts/03_shared_dimensions.sql).
+**Query/command:** `psql -U postgres -d campus_store -f sql/03_marts/03_shared_dimensions.sql`
 
 **Output:**
 ```text
@@ -140,7 +192,7 @@ The customer/student join found 57 student customers, with 55 matched to `shared
 ## 1.7 Tests
 
 **Name/role:** Jan Enzo Bactad - Data Steward  
-**Query/command:** [`sql/04_tests/01_data_quality_tests.sql`](../sql/04_tests/01_data_quality_tests.sql)
+**Query/command:** `psql -U postgres -d campus_store -f sql/04_tests/01_data_quality_tests.sql`
 
 **Output:** Eight tests produced seven `PASS` results and one initial freshness `FAIL`:
 
@@ -184,7 +236,7 @@ Three samples: `BKS-MAIN-20250804-0007` has invalid quantity, `BKS-MAIN-20260113
 ## 1.9 Alert
 
 **Name/role:** Jan Enzo Bactad - Data Steward  
-**Query/command:** [`sql/04_tests/03_freshness_alert.sql`](../sql/04_tests/03_freshness_alert.sql)
+**Query/command:** `psql -U postgres -d campus_store -f sql/04_tests/03_freshness_alert.sql`
 
 **Output:** As of `2026-05-01`, `BKS-QPAV` was stale: latest sale `2026-04-24`, `7` days old, against a `>2` day threshold.
 
@@ -193,7 +245,19 @@ Three samples: `BKS-MAIN-20250804-0007` has invalid quantity, `BKS-MAIN-20260113
 ## 1.10 Plan
 
 **Name/role:** Miguel Andrei Acerda - Performance Tuner  
-**Query/command:** `EXPLAIN (ANALYZE, BUFFERS)` of the fact-load lookup in [`sql/03_marts/02_load_fct_sales.sql`](../sql/03_marts/02_load_fct_sales.sql).
+**Query/command:**
+```sql
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT
+    s.receipt_no, s.line_no, d.date_key, d.term_key, b.branch_key, p.product_key,
+    COALESCE(c.customer_key, -1) AS customer_key
+FROM int.int_sales s
+JOIN shared.dim_date d ON d.full_date = s.sold_at::date
+JOIN mart.dim_branch b ON b.branch_code = s.branch_code
+JOIN mart.dim_product p ON p.product_code = s.product_code
+    AND s.sold_at >= p.valid_from AND s.sold_at < p.valid_to
+LEFT JOIN mart.dim_customer c ON c.customer_id = s.customer_id;
+```
 
 **Output:** Hash joins for customer, branch, date, and product lookup; `8,780` rows returned; `182` shared buffer hits in the outer hash join; execution time `18.761 ms`.
 
@@ -204,7 +268,11 @@ Three samples: `BKS-MAIN-20250804-0007` has invalid quantity, `BKS-MAIN-20260113
 ## 2.1 Watermark Load
 
 **Name/role:** Dartagnan Philippe Barcelon - ETL Engineer  
-**Query/command:** [`sql/05_cdc/01_watermark_load.sql`](../sql/05_cdc/01_watermark_load.sql)
+**Query/command:**
+```powershell
+psql -U postgres -d campus_store -f source/02_source_changes_to_may07.sql
+psql -U postgres -d campus_store -f sql/05_cdc/01_watermark_load.sql
+```
 
 **Output:**
 ```text
@@ -224,7 +292,12 @@ One corrected row changed from quantity `2`, discount `0`, line amount `24.00` t
 ## 2.2 Change Log Load
 
 **Name/role:** Dartagnan Philippe Barcelon - ETL Engineer  
-**Query/command:** [`sql/05_cdc/02_change_log_load.sql`](../sql/05_cdc/02_change_log_load.sql), run twice.
+**Query/command:**
+```powershell
+psql -U postgres -d campus_store -f source/03_change_log_may08_to_14.sql
+psql -U postgres -d campus_store -f sql/05_cdc/02_change_log_load.sql
+psql -U postgres -d campus_store -f sql/05_cdc/02_change_log_load.sql
+```
 
 **Output:** First run: 224 events read, last LSN `48,222,510`, 210 inserts, 7 updates, 3 deletes, 4 duplicate LSNs skipped, 0 rejected. Three deleted rows were absent from `mart.fct_sales`. Re-running produced last-LSN unchanged and inserted/updated/deleted counts of zero.
 
@@ -233,7 +306,11 @@ One corrected row changed from quantity `2`, discount `0`, line amount `24.00` t
 ## 2.3 SCD Type 2
 
 **Name/role:** Joshua Miguel Sales - Data Architect  
-**Query/command:** [`sql/05_cdc/03_scd2_product_price.sql`](../sql/05_cdc/03_scd2_product_price.sql)
+**Query/command:**
+```powershell
+psql -U postgres -d campus_store -f source/04_price_change_may15.sql
+psql -U postgres -d campus_store -f sql/05_cdc/03_scd2_product_price.sql
+```
 
 **Output:** Example - `BK-0003` had old row key `2` at `₱350.00`, expired `2026-05-15 06:00`, and new row key `41` at `₱380.00`, valid from that time. Its old key has 280 fact rows through `2026-05-12`; the new key has 2 fact rows on `2026-05-16`.
 
@@ -242,7 +319,11 @@ One corrected row changed from quantity `2`, discount `0`, line amount `24.00` t
 ## 2.4 Late Sale
 
 **Name/role:** Dartagnan Philippe Barcelon - ETL Engineer  
-**Query/command:** [`sql/05_cdc/04_late_data_and_new_column.sql`](../sql/05_cdc/04_late_data_and_new_column.sql)
+**Query/command:**
+```powershell
+psql -U postgres -d campus_store -f source/05_late_sales_and_new_column_may19.sql
+psql -U postgres -d campus_store -f sql/05_cdc/04_late_data_and_new_column.sql
+```
 
 **Output:** Late-sale examples:
 
@@ -256,7 +337,13 @@ CNT-TYK-20260514-9002 sold_at 2026-05-14, unit price 20.00
 ## 2.5 New Column
 
 **Name/role:** Joshua Miguel Sales - Data Architect; Dartagnan Philippe Barcelon - ETL Engineer  
-**Query/command:** The schema-evolution portion of [`sql/05_cdc/04_late_data_and_new_column.sql`](../sql/05_cdc/04_late_data_and_new_column.sql).
+**Query/command:**
+```sql
+ALTER TABLE stg.stg_sales ADD COLUMN IF NOT EXISTS order_channel text;
+ALTER TABLE rej.rej_sales ADD COLUMN IF NOT EXISTS order_channel text;
+ALTER TABLE int.int_sales ADD COLUMN IF NOT EXISTS order_channel text;
+ALTER TABLE mart.fct_sales ADD COLUMN IF NOT EXISTS order_channel text NOT NULL DEFAULT 'UNKNOWN';
+```
 
 **Output:** `order_channel` is present in staging and mart fact data:
 
@@ -274,7 +361,7 @@ mart PREORDER_APP: 16
 ## 2.6 Rerun
 
 **Name/role:** Dartagnan Philippe Barcelon - ETL Engineer  
-**Query/command:** [`sql/05_cdc/05_rerun_and_backfill.sql`](../sql/05_cdc/05_rerun_and_backfill.sql)
+**Query/command:** `psql -U postgres -d campus_store -f sql/05_cdc/05_rerun_and_backfill.sql`
 
 **Output:**
 ```text
@@ -288,7 +375,12 @@ deleted rows resurrected: false
 ## 2.7 Backfill
 
 **Name/role:** Dartagnan Philippe Barcelon - ETL Engineer  
-**Query/command:** [`source/06_reextract_2026-03-17.sql`](../source/06_reextract_2026-03-17.sql) plus [`sql/05_cdc/05_rerun_and_backfill.sql`](../sql/05_cdc/05_rerun_and_backfill.sql).
+**Query/command:**
+```powershell
+psql -U postgres -d campus_store -f source/06_reextract_2026-03-17.sql
+psql -U postgres -d campus_store -f sql/05_cdc/05_rerun_and_backfill.sql
+psql -U postgres -d campus_store -f sql/05_cdc/05_rerun_and_backfill.sql
+```
 
 **Output:**
 ```text
@@ -322,7 +414,7 @@ evidence/
 ## 2.9 Analytical SQL
 
 **Name/role:** Jaycee Dela Rosa - Query Analyst  
-**Query/command:** [`sql/06_analytics/business_questions.sql`](../sql/06_analytics/business_questions.sql)
+**Query/command:** `psql -U postgres -d campus_store -f sql/06_analytics/business_questions.sql`
 
 **Output summary:**
 
@@ -377,6 +469,37 @@ net_sales 1541594.50
 
 **Name/role:** Miguel Andrei Acerda - Performance Tuner  
 **Business question:** Q3 - top products by branch and term.
+**Query/command:**
+
+```sql
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT b.branch_code, t.term_code, p.product_code, p.product_name,
+       sum(v.net_units) AS net_units, sum(v.net_sales_amount) AS net_sales
+FROM mart.v_net_sales v
+JOIN mart.dim_branch b ON b.branch_key = v.branch_key
+JOIN shared.dim_term t ON t.term_key = v.term_key
+JOIN mart.dim_product p ON p.product_key = v.product_key
+GROUP BY b.branch_code, t.term_code, p.product_code, p.product_name;
+```
+
+```sql
+CREATE INDEX idx_fct_sales_branch_term_product_cov
+    ON mart.fct_sales (branch_key, term_key, product_key)
+    INCLUDE (txn_type, line_amount, quantity);
+
+CREATE MATERIALIZED VIEW mart.mv_branch_term_product_sales AS
+SELECT b.branch_code, t.term_code, p.product_code, p.product_name,
+       sum(v.net_units) AS net_units, sum(v.net_sales_amount) AS net_sales
+FROM mart.v_net_sales v
+JOIN mart.dim_branch b ON b.branch_key = v.branch_key
+JOIN shared.dim_term t ON t.term_key = v.term_key
+JOIN mart.dim_product p ON p.product_key = v.product_key
+GROUP BY b.branch_code, t.term_code, p.product_code, p.product_name;
+
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT branch_code, term_code, product_code, product_name, net_units, net_sales
+FROM mart.mv_branch_term_product_sales;
+```
 
 **Before:** Hash joins and a full fact-table hash aggregate, `23.895 ms` execution time, `165` shared buffer hits.
 
@@ -389,7 +512,7 @@ net_sales 1541594.50
 ## 3.1 Row-Level Security
 
 **Name/role:** Jan Enzo Bactad - Data Steward  
-**Query/command:** [`sql/07_security/01_row_level_security.sql`](../sql/07_security/01_row_level_security.sql)
+**Query/command:** `psql -U postgres -d campus_store -f sql/07_security/01_row_level_security.sql`
 
 **Role and policy:** `branch_manager`, `mgr_bks_main`, `mgr_bks_qpav`, `mgr_cnt_carp`, and `mgr_cnt_tyk` receive least-privilege `SELECT`. `mart.fct_sales` has RLS enabled and policy `branch_manager_isolation`, based on `mart.branch_manager_access`.
 
@@ -413,7 +536,17 @@ mgr_cnt_tyk: 2835 rows, net ₱179005.00, CNT-TYK only
 ## 3.3 Recovery Drill
 
 **Name/role:** Miguel Andrei Acerda - Performance Tuner  
-**Query/command:** [`sql/08_ops/backup.ps1`](../sql/08_ops/backup.ps1), [`sql/08_ops/restore.ps1`](../sql/08_ops/restore.ps1)
+**Query/command:**
+```powershell
+powershell -ExecutionPolicy Bypass -File sql/08_ops/backup.ps1
+powershell -ExecutionPolicy Bypass -File sql/08_ops/restore.ps1
+```
+
+The break and restore commands include:
+```sql
+DROP TABLE mart.fct_sales CASCADE;
+SELECT total_fact_lines, net_sales FROM mart.v_net_sales_kpi;
+```
 
 **Before:** `9,359` fact lines and `₱1,541,594.50` net sales.
 
